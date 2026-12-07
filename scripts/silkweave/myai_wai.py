@@ -7,7 +7,8 @@ keeps them as the species' 'Design' sprite set next to the sets it already has. 
 This script only queues those jobs, through My AI's own rules:
   - each species record gets an 'art_card' written from the design bible (animal, body plan, look, size, pose), the field
     the encyclopedist would otherwise write, so no model is asked to describe it
-  - every later stage names its previous stage ('prev'), so it is painted after it with the painted design as its reference
+  - species are painted from their own description (with each stage after its previous one, every branch came out as
+    Silkbit's yellow spider)
   - Petalurk's Buttercup, Cherry and Autumn forms follow the painted Daisy design, in their own petal colours
 The running app's design ticker paints them (Settings 'wai_idle_minutes' of no input, or a battle on the battle screen).
 
@@ -36,7 +37,7 @@ FORM_PETALS = {
 POSE = {'silkbit': 'sitting low, one foreleg raised', 'petalurk': 'low ambush pose, front legs open like petals'}
 # (animal it is based on, its 3-5 defining features), from the bible's look text
 DESIGN = {
-    'silkbit': ('jumping spiderling', ['oversized fluffy head', 'two huge glossy black eyes', 'small cream yarn-ball abdomen with a brown knot', 'eight short legs with dark round paws']),
+    'silkbit': ('jumping spider', ['oversized round head', 'two huge glossy black eyes', 'small cream round abdomen with a brown knot', 'eight short spider legs with dark tips']),
     'tensilk': ('ray spider', ['V-shaped dark goggle-like brow', 'yellow teardrop abdomen with three spring-like dark bands', 'long hooked front legs pulling a taut silk strand']),
     'arbaloom': ('ballista spider', ['small angular orange head with narrow eyes', 'tall lime-olive pear-shaped abdomen', 'very long front legs angled like ballista arms', 'conical silk lure hanging below']),
     'triarac': ('triangle-weaver spider', ['wide wedge body like a crossbow stock', 'overlapping gunmetal plates with copper joints', 'two narrow red eyes', 'triangular web held in the second legs']),
@@ -52,8 +53,48 @@ DESIGN = {
     'pipounce': ('jumping spider', ['large fuzzy black head', 'two enormous forward eyes with white brows', 'iridescent turquoise mouthparts', 'stocky pale-banded fuzzy legs, front pair raised']),
     'portiarch': ('jumping spider', ['elegant pale-grey fur with violet markings', 'crown of three ivory head points', 'two luminous violet eyes', 'bishop-like abdomen with a diamond marking']),
     'myrmidot': ('ant-mimic spider', ['body shaped like three ant segments', 'red-brown face with black mask patches', 'front legs raised like antennae', 'pointed abdomen with a dark red insignia']),
-    'petalurk': ('flower crab spider', ['small pale-yellow face with emerald eyes and pink cheeks', 'wide flat abdomen with six petal-like extensions', 'broad curved front legs spread sideways', 'slender green stem-like rear legs']),
+    'petalurk': ('flower spider', ['small pale-yellow face with emerald eyes and pink cheeks', 'wide flat abdomen with six petal-like extensions', 'broad curved front legs spread sideways', 'slender green stem-like rear legs']),
 }
+# WAI reads features of at most three words as tags (ttrpg_image_prompts.new_species_tags) and the longer ones only as the
+# clipped sentence after them, so each design leads with short spider tags (the first paint without them drew Silkbit as a
+# fluffy sheep)
+TAGS = ['arachnid', 'spider', 'eight legs']
+SHORT = {
+    'silkbit': ['big head', 'big black eyes', 'round abdomen'], 'tensilk': ['striped abdomen', 'goggle markings', 'silk thread'],
+    'arbaloom': ['long front legs', 'pear-shaped abdomen', 'hanging lure'], 'triarac': ['armored spider', 'triangular web', 'red eyes'],
+    'slingloom': ['lightning abdomen', 'electric sparks', 'silk thread'], 'loomlet': ['spiral abdomen', 'round web', 'curled tuft'],
+    'bolaselle': ['heart marking', 'purple eyes', 'silk lasso'], 'ogranet': ['stick body', 'huge eyes', 'silk net'],
+    'hatchit': ['burrowing spider', 'round lid', 'digging legs'], 'bastilid': ['armored spider', 'round shield', 'steel plates'],
+    'pursnare': ['black spider', 'long fangs', 'tattered cloak'], 'skimlet': ['water spider', 'long thin legs', 'ripples'],
+    'bellubble': ['water spider', 'air bubble', 'round face'], 'pipounce': ['jumping spider', 'fuzzy spider', 'big eyes'],
+    'portiarch': ['jumping spider', 'head crown', 'violet eyes'], 'myrmidot': ['ant mimic', 'raised front legs', 'pointed abdomen'],
+    'petalurk': ['daisy', 'flower on back', 'petals'],
+}
+# plain colours on body parts ('cream' alone was drawn as a whipped-cream dollop; 'crab spider' added a crab): the record's colour names ('champagne gold', 'corn silk', 'macaroni and cheese') were drawn
+# as things (a champagne glass, an ear of corn, a cheese wedge)
+COLOURS = {
+    'silkbit': ['beige body', 'brown markings', 'black eyes', 'dark brown legs'],
+    'tensilk': ['yellow abdomen', 'dark brown bands', 'amber legs', 'tan head'],
+    'arbaloom': ['orange head', 'lime green abdomen', 'olive legs', 'dark leg tips'],
+    'triarac': ['gunmetal grey plates', 'copper joints', 'red eyes', 'white silk'],
+    'slingloom': ['lemon yellow abdomen', 'electric blue bands', 'cyan eyes', 'tan legs'],
+    'loomlet': ['chestnut brown head', 'white spiral', 'tan legs', 'dark eyes'],
+    'bolaselle': ['pearl pink abdomen', 'cream face', 'purple eyes', 'pink legs'],
+    'ogranet': ['bark brown body', 'ivory spots', 'amber eyes', 'grey brown legs'],
+    'hatchit': ['dark brown body', 'ivory fangs', 'moss green lid', 'black eyes'],
+    'bastilid': ['steel grey shield', 'gold engraving', 'amber eyes', 'dark grey legs'],
+    'pursnare': ['black body', 'violet joints', 'ivory fangs', 'dark grey cloak'],
+    'skimlet': ['soft blue body', 'cream stripes', 'dark blue eyes', 'pale blue legs'],
+    'bellubble': ['navy blue abdomen', 'clear bubble', 'cream cheeks', 'blue legs'],
+    'pipounce': ['black fuzzy body', 'white eyebrows', 'turquoise fangs', 'cream spots'],
+    'portiarch': ['pale grey fur', 'violet markings', 'ivory crown', 'violet eyes'],
+    'myrmidot': ['red brown body', 'dark red abdomen', 'black mask', 'tan legs'],
+    'petalurk': ['white petals', 'yellow center', 'pink cheeks', 'light green legs'],
+    'petalurk-buttercup': ['yellow petals', 'red center', 'pink cheeks', 'light green legs'],
+    'petalurk-cherry': ['pink petals', 'yellow center', 'pink cheeks', 'light green legs'],
+    'petalurk-autumn': ['orange petals', 'red center', 'pink cheeks', 'light green legs'],
+}
+FLOWER = {'petalurk-buttercup': 'buttercup', 'petalurk-cherry': 'cherry blossom', 'petalurk-autumn': 'autumn leaves'}   # each form's own 'daisy'
 FORM_FEATURE = {
     'petalurk-buttercup': 'six glossy buttercup-yellow petals with a red-orange center',
     'petalurk-cherry': 'six soft pink cherry-blossom petals with a pale gold center',
@@ -83,28 +124,39 @@ def art_card(s, look, sid):
     animal, features = DESIGN[s['id']]
     if sid in FORM_FEATURE:
         features = [FORM_FEATURE[sid] if 'petal' in f else f for f in features]
-    return {'animal': animal, 'body_plan': 'insectoid', 'features': list(features),
+    return {'animal': animal, 'body_plan': 'insectoid', 'colours': list(COLOURS[sid]), 'features': TAGS + [FLOWER.get(sid, f) if f == 'daisy' else f for f in SHORT[s['id']]] + list(features),
             'description': ('A spider Pokemon with eight legs. ' + look)[:700], 'size': '%.1f m' % s['height'],
             'pose': POSE.get(sid.split('-')[0], 'standing on all eight legs')}
 
 
-def queue(world, dry=False):
+def queue(world, dry=False, redo=()):
+    """Queue every look; `redo` (look ids, or 'all') puts painted designs back in the queue to be painted again with the
+    current description (their back view is dropped and queued again after the new front)."""
     import art_links
     import ttrpg_image_prompts as prompts
     import wai_queue
     records = {str(r.get('name') or '').casefold(): r for r in world.get('custom_species') or [] if isinstance(r, dict)}
     out = []
     for name, sid, s, look, prev in looks():
+        eid = art_links.custom(world, 'species', name)
+        old = wai_queue.find(world, eid)
+        if old and ('all' in redo or sid in redo) and old.get('status') != 'running':
+            old.update(status=wai_queue.WAITING, image=None, tries=0, error='')
+            wai_queue.store(world).pop(eid + wai_queue.BACK, None)
         rec = records.get(name.casefold())
         if rec is None:
             raise SystemExit('%s is not in this world yet; run myai_world.py first.' % name)
         rec['art_card'] = art_card(s, look, sid)
-        eid = art_links.custom(world, 'species', name)
         card = prompts.species_card(rec, name, rec.get('types') or s['types'], '', '', '')
-        before = art_links.custom(world, 'species', prev) if prev else None
+        # only Petalurk's forms follow a painted picture: with each stage after its previous one every branch came out as
+        # the same yellow spider as Silkbit, while the bible's branches are very different spiders
+        before = art_links.custom(world, 'species', prev) if prev and sid.startswith('petalurk-') else None
         job = wai_queue.add(world, eid, name, card, before, [eid], kind='species')
+        if not before:
+            job.pop('prev', None)
         req = wai_queue.request_for(world, job)
-        out.append({'name': name, 'entity': eid, 'status': job['status'], 'prev': before, 'prompt': req['prompt'] if dry else None})
+        out.append({'name': name, 'entity': eid, 'status': job['status'], 'prev': before,
+                    'wai': prompts.wai_new_species(card)['prompt'] if dry else None})
     return out
 
 
@@ -122,7 +174,9 @@ def main(argv):
     ap.add_argument('world')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--status', action='store_true')
+    ap.add_argument('--redo', default='', help="comma-separated look ids to paint again, or 'all'")
     a = ap.parse_args(argv[1:])
+    redo = tuple(x.strip() for x in a.redo.split(',') if x.strip())
     myai()
     import ttrpg_play
     play = ttrpg_play.Play(Path(a.root))
@@ -133,7 +187,7 @@ def main(argv):
         print(json.dumps(queue(play.load(a.world), dry=True), indent=1, ensure_ascii=False))
         return
     out = []
-    play._owned_commit(a.world, lambda w: out.extend(queue(w)))
+    play._owned_commit(a.world, lambda w: out.extend(queue(w, redo=redo)))
     print(json.dumps(out, indent=1))
 
 

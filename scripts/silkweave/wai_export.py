@@ -5,7 +5,7 @@ My AI paints each design on a plain white background at 1024x1024 (myai_wai.py q
 species' 'design' sprite set with its back view and colour-changer shinies). For pokettrpg each view is cut out (the white
 background and its pale ground shadow, flood-filled from the edges, so white inside the dark outline stays), trimmed, centred
 and fitted to the HOME folders' 192x192 RGBA:
-    sprites/home/<id>.png  home-shiny/  home-back/  home-back-shiny/   (+ sprites/index.json)
+    sprites/home/<id>.png  home-shiny/   (+ sprites/index.json; home-back/ and home-back-shiny/ with --backs)
 The 96x96 gen5 / animated sets stay the default; HOME is another set in the sprite picker. A design without a colour-changer
 shiny yet gets one here from the same colour changer and hue My AI uses (pokemon_battle_sprites.shiny_variant).
 
@@ -25,6 +25,10 @@ from myai_world import myai  # noqa: E402
 
 SIZE = 192
 FOLDERS = {'front': 'home', 'front_shiny': 'home-shiny', 'back': 'home-back', 'back_shiny': 'home-back-shiny'}
+# My AI's WAI back views come out as a second front view (image_engine builds a new species' WAI prompt from its card
+# alone and drops the request's "seen from behind" text), so backs are exported only with --backs, once that is fixed;
+# until then the HOME set has no back and battles keep the 96x96 back sprite.
+FRONTS = {k: v for k, v in FOLDERS.items() if not k.startswith('back')}
 
 
 def cutout(raw):
@@ -39,9 +43,78 @@ def cutout(raw):
     mask = Image.fromarray(np.pad(bg, 1, constant_values=True).astype(np.uint8) * 255, 'L').copy()   # writable
     ImageDraw.floodfill(mask, (0, 0), 128)
     outside = (np.asarray(mask)[1:-1, 1:-1] == 128)
+    outside |= ground(bg & ~outside, outside)
     out = np.asarray(img).copy()
     out[..., 3] = np.where(outside, 0, out[..., 3])
+    out[..., 3] = np.where(creature(out[..., 3] > 24), out[..., 3], 0)
     return Image.fromarray(out, 'RGBA')
+
+
+def _components(mask, grid=256):
+    """[(area, centre y, label mask at full size)] of the connected shapes in `mask`, labelled on a `grid`-sized copy."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    h, w = mask.shape
+    small = np.asarray(Image.fromarray(mask.astype(np.uint8) * 255, 'L').resize((grid, grid), Image.BOX)) > 127
+    lab = Image.fromarray(small.astype(np.uint8) * 255, 'L').copy()
+    out = []
+    for value in range(1, 250):
+        seeds = np.argwhere(np.asarray(lab) == 255)
+        if not len(seeds):
+            break
+        y, x = seeds[0]
+        ImageDraw.floodfill(lab, (int(x), int(y)), value)
+        part = np.asarray(lab) == value
+        ys = np.nonzero(part)[0]
+        out.append((int(part.sum()), float(ys.mean()) / grid, part))
+    return out, (w, h)
+
+
+def ground(inside_bg, outside, low=0.6, least=0.002):
+    """Pale background enclosed by the legs (the ground shadow between them, which the flood from the edges cannot
+    reach): enclosed pale shapes of at least `least` of the picture whose centre is in the lower part of the creature
+    (below `low` of its height). White body parts higher up (a pale abdomen, petals on the back) stay."""
+    import numpy as np
+    from PIL import Image
+    body = ~outside
+    rows = np.nonzero(body.any(1))[0]
+    if not len(rows):
+        return np.zeros_like(outside)
+    top, bottom = rows[0] / body.shape[0], rows[-1] / body.shape[0]
+    parts, (w, h) = _components(inside_bg)
+    keep = np.zeros(parts[0][2].shape, bool) if parts else None
+    for area, cy, part in parts:
+        if area >= least * part.size and cy >= top + low * (bottom - top):
+            keep |= part
+    if keep is None:
+        return np.zeros_like(outside)
+    return (np.asarray(Image.fromarray(keep.astype(np.uint8) * 255, 'L').resize((w, h), Image.NEAREST)) > 0) & inside_bg
+
+
+def creature(solid, grid=256, keep=0.15):
+    """The pixels of the creature: the largest connected shape, plus any shape at least `keep` of its size (a lure or
+    petal that does not touch the body). Drops what WAI sometimes adds apart from it: a logo or copyright line, a tiny
+    second spider, a crab (labelled on a `grid`-sized copy, then scaled back)."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+    h, w = solid.shape
+    small = np.asarray(Image.fromarray(solid.astype(np.uint8) * 255, 'L').resize((grid, grid), Image.BOX)) > 40
+    lab = Image.fromarray(small.astype(np.uint8) * 255, 'L').copy()
+    areas = {}
+    for value in range(1, 250):
+        seeds = np.argwhere(np.asarray(lab) == 255)
+        if not len(seeds):
+            break
+        y, x = seeds[0]
+        ImageDraw.floodfill(lab, (int(x), int(y)), value)
+        areas[value] = int((np.asarray(lab) == value).sum())
+    if not areas:
+        return solid
+    big = max(areas.values())
+    kept = np.isin(np.asarray(lab), [v for v, a in areas.items() if a >= keep * big])
+    # grow the kept shapes a little so their soft edges survive the scale back
+    grown = np.asarray(Image.fromarray(kept.astype(np.uint8) * 255, 'L').filter(__import__('PIL.ImageFilter', fromlist=['x']).MaxFilter(5)))
+    return np.asarray(Image.fromarray(grown, 'L').resize((w, h), Image.NEAREST)) > 0
 
 
 def fit(img, size=SIZE, margin=0.04):
@@ -87,21 +160,22 @@ def shiny_of(src, sid, media):
     return name.rsplit('/', 1)[-1]
 
 
-def export(world_path, media, check=False):
+def export(world_path, media, check=False, backs=False):
     world = json.loads(Path(world_path).read_text(encoding='utf-8'))
     rows = design_rows(world)
     report = {'painted': sorted(rows), 'missing': [s for s in look_ids() if s not in rows], 'written': 0, 'incomplete': []}
+    views = FOLDERS if backs else FRONTS
     for sid, row in rows.items():
-        if row.get('back_pending') or row.get('back') in (None, row.get('front')):
+        if backs and (row.get('back_pending') or row.get('back') in (None, row.get('front'))):
             report['incomplete'].append(sid + ' (back not painted yet)')
             continue
-        files = {v: row.get(v) for v in FOLDERS}
-        for view in ('front', 'back'):
+        files = {v: row.get(v) for v in views}
+        for view in [v for v in views if not v.endswith('_shiny')]:
             if not files[view + '_shiny'] or row.get(view + '_shiny_of') != files[view]:
                 files[view + '_shiny'] = None if check else shiny_of(files[view], sid, media)
         if check:
             continue
-        for view, folder in FOLDERS.items():
+        for view, folder in views.items():
             raw = (Path(media) / files[view]).read_bytes()
             target = SPRITES / folder / ('%s.png' % sid)
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -140,8 +214,9 @@ def main(argv):
     ap.add_argument('--media', default='O:/My AI/Projects/Generated Media')
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--sheet')
+    ap.add_argument('--backs', action='store_true', help='also the back views (once My AI paints real ones)')
     a = ap.parse_args(argv[1:])
-    print(json.dumps(export(a.world, a.media, a.check), indent=1))
+    print(json.dumps(export(a.world, a.media, a.check, a.backs), indent=1))
     if a.sheet:
         print('sheet rows:', sheet(a.sheet))
 
