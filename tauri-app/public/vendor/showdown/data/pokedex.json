@@ -53874,5 +53874,992 @@
       "Custom"
     ],
     "prevo": "Ashenash"
+  },
+  "silkbit": {
+    "num": 3101,
+    "name": "Silkbit",
+    "types": [
+      "Bug"
+    ],
+    "baseStats": {
+      "hp": 45,
+      "atk": 40,
+      "def": 40,
+      "spa": 40,
+      "spd": 40,
+      "spe": 65
+    },
+    "abilities": {
+      "0": "Run Away",
+      "1": "Swarm",
+      "H": "Silkcraft"
+    },
+    "heightm": 0.2,
+    "weightkg": 1.2,
+    "color": "White",
+    "evos": [
+      "Tensilk",
+      "Loomlet",
+      "Hatchit",
+      "Skimlet",
+      "Pipounce",
+      "Petalurk"
+    ],
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Apprentice Pok\u00e9mon",
+    "catchRate": 190,
+    "baseExp": 55,
+    "evYield": {
+      "spe": 1
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Silkbit practices weaving from the moment it hatches. Although its first webs are usually tangled messes, the shape of these webs can reveal what it will eventually evolve into.",
+      "On particularly windy days, groups of Silkbit release long strands of silk and float into the sky. Siblings carried to different habitats often evolve into entirely different Pok\u00e9mon."
+    ],
+    "family": "Silkweave",
+    "branch": "Origin"
+  },
+  "tensilk": {
+    "num": 3102,
+    "name": "Tensilk",
+    "types": [
+      "Bug"
+    ],
+    "baseStats": {
+      "hp": 60,
+      "atk": 65,
+      "def": 55,
+      "spa": 65,
+      "spd": 55,
+      "spe": 85
+    },
+    "abilities": {
+      "0": "Silkcraft",
+      "1": "Sniper",
+      "H": "Preload"
+    },
+    "heightm": 0.4,
+    "weightkg": 5.8,
+    "color": "Yellow",
+    "prevo": "Silkbit",
+    "evoType": "levelMove",
+    "evoLevel": 18,
+    "evoMove": "Tension Thread",
+    "evos": [
+      "Arbaloom",
+      "Triarac",
+      "Slingloom"
+    ],
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Tension Pok\u00e9mon",
+    "catchRate": 120,
+    "baseExp": 140,
+    "evYield": {
+      "spe": 2
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "It stores energy in its elastic threads by drawing them tighter and tighter. Experienced Tensilk can launch objects many times heavier than themselves.",
+      "The forests inhabited by Tensilk are filled with strange contraptions. Many are abandoned halfway through construction when their creators discover a more efficient weaving technique."
+    ],
+    "family": "Silkweave",
+    "branch": "Tension"
+  },
+  "arbaloom": {
+    "num": 3103,
+    "name": "Arbaloom",
+    "types": [
+      "Bug",
+      "Dark"
+    ],
+    "baseStats": {
+      "hp": 75,
+      "atk": 120,
+      "def": 100,
+      "spa": 65,
+      "spd": 85,
+      "spe": 75
+    },
+    "abilities": {
+      "0": "Trapwright",
+      "1": "Stakeout",
+      "H": "Preload"
+    },
+    "heightm": 1.3,
+    "weightkg": 24.8,
+    "color": "Green",
+    "prevo": "Tensilk",
+    "evoType": "other",
+    "evoLevel": 36,
+    "evoCondition": "at level 36+ after landing Tension Thread and Counter in the same battle",
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Retaliation Pok\u00e9mon",
+    "catchRate": 45,
+    "baseExp": 235,
+    "evYield": {
+      "atk": 2,
+      "def": 1
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Arbaloom constructs elaborate snares along the routes of territorial Bug Pok\u00e9mon. The more aggressively its prey attacks the bait, the more violently the trap springs shut.",
+      "Its silk is capable of storing tremendous amounts of energy. Arbaloom rarely attacks first, preferring to remain motionless while opponents unknowingly provide the means of their own capture.",
+      "Researchers initially believed Arbaloom's elaborate webs were defective. It was only after watching a Durant attack one that they understood the true purpose of its construction."
+    ],
+    "family": "Silkweave",
+    "branch": "Tension"
+  },
+  "triarac": {
+    "num": 3104,
+    "name": "Triarac",
+    "types": [
+      "Bug",
+      "Steel"
+    ],
+    "baseStats": {
+      "hp": 70,
+      "atk": 135,
+      "def": 115,
+      "spa": 45,
+      "spd": 75,
+      "spe": 80
+    },
+    "abilities": {
+      "0": "Sniper",
+      "1": "Preload",
+      "H": "Tinted Lens"
+    },
+    "heightm": 1.2,
+    "weightkg": 54,
+    "color": "Gray",
+    "prevo": "Tensilk",
+    "evoType": "levelHold",
+    "evoLevel": 36,
+    "evoItem": "Metal Coat",
+    "evoCondition": "at level 36+ holding a Metal Coat",
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Crossbow Pok\u00e9mon",
+    "catchRate": 45,
+    "baseExp": 235,
+    "evYield": {
+      "atk": 3
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Triarac produces metallic silk that becomes remarkably elastic when stretched. It launches entire sections of its web to capture prey that would otherwise escape.",
+      "Triarac spend years perfecting their aim. Old individuals can judge the distance of an approaching Pok\u00e9mon using only vibrations transmitted through their anchor thread."
+    ],
+    "family": "Silkweave",
+    "branch": "Tension"
+  },
+  "slingloom": {
+    "num": 3105,
+    "name": "Slingloom",
+    "types": [
+      "Bug",
+      "Electric"
+    ],
+    "baseStats": {
+      "hp": 65,
+      "atk": 55,
+      "def": 60,
+      "spa": 115,
+      "spd": 90,
+      "spe": 135
+    },
+    "abilities": {
+      "0": "Volt Absorb",
+      "1": "Preload",
+      "H": "Elastic Launch"
+    },
+    "heightm": 0.7,
+    "weightkg": 13.6,
+    "color": "Yellow",
+    "prevo": "Tensilk",
+    "evoType": "useItem",
+    "evoItem": "Thunder Stone",
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Launch Pok\u00e9mon",
+    "catchRate": 45,
+    "baseExp": 235,
+    "evYield": {
+      "spe": 3
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Slingloom launches itself with such force that its silk trails briefly glow. By the time its prey notices the flash, it has already been caught.",
+      "Young Slingloom compete to see which can travel the farthest using a single web. They occasionally need rescuing after launching themselves into distant treetops."
+    ],
+    "family": "Silkweave",
+    "branch": "Tension"
+  },
+  "loomlet": {
+    "num": 3106,
+    "name": "Loomlet",
+    "types": [
+      "Bug"
+    ],
+    "baseStats": {
+      "hp": 65,
+      "atk": 50,
+      "def": 70,
+      "spa": 70,
+      "spd": 80,
+      "spe": 50
+    },
+    "abilities": {
+      "0": "Swarm",
+      "1": "Silkcraft",
+      "H": "Tailor"
+    },
+    "heightm": 0.5,
+    "weightkg": 6.4,
+    "color": "Brown",
+    "prevo": "Silkbit",
+    "evoType": "levelMove",
+    "evoLevel": 18,
+    "evoMove": "Bug Bite",
+    "evos": [
+      "Bolaselle",
+      "Ogranet"
+    ],
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Weaver Pok\u00e9mon",
+    "catchRate": 120,
+    "baseExp": 140,
+    "evYield": {
+      "spd": 2
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "It can produce several different kinds of thread. Experienced Loomlet weave shelters that are waterproof on the outside and exceptionally soft within.",
+      "Loomlet carefully consumes damaged portions of its web before replacing them. Clothing repaired by a trained Loomlet is said to be stronger than when it was new."
+    ],
+    "family": "Silkweave",
+    "branch": "Web tools"
+  },
+  "bolaselle": {
+    "num": 3107,
+    "name": "Bolaselle",
+    "types": [
+      "Bug",
+      "Fairy"
+    ],
+    "baseStats": {
+      "hp": 80,
+      "atk": 55,
+      "def": 75,
+      "spa": 120,
+      "spd": 105,
+      "spe": 85
+    },
+    "abilities": {
+      "0": "Aroma Veil",
+      "1": "Cute Charm",
+      "H": "Alluring Silk"
+    },
+    "heightm": 0.8,
+    "weightkg": 16.2,
+    "color": "Pink",
+    "prevo": "Loomlet",
+    "evoType": "useItem",
+    "evoItem": "Shiny Stone",
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Silk Lasso Pok\u00e9mon",
+    "catchRate": 45,
+    "baseExp": 235,
+    "evYield": {
+      "spa": 3
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Its fragrant silk attracts Pok\u00e9mon from far beyond the reach of a normal web. It captures them with a single graceful swing.",
+      "The fragrance of its adhesive droplets changes throughout the night. Bolaselle remembers which scents attract different species and adjusts its technique accordingly."
+    ],
+    "family": "Silkweave",
+    "branch": "Web tools"
+  },
+  "ogranet": {
+    "num": 3108,
+    "name": "Ogranet",
+    "types": [
+      "Bug",
+      "Dark"
+    ],
+    "baseStats": {
+      "hp": 75,
+      "atk": 125,
+      "def": 75,
+      "spa": 55,
+      "spd": 80,
+      "spe": 110
+    },
+    "abilities": {
+      "0": "Keen Eye",
+      "1": "Frisk",
+      "H": "Night Hunter"
+    },
+    "heightm": 1.5,
+    "weightkg": 29.1,
+    "color": "Brown",
+    "prevo": "Loomlet",
+    "evoType": "levelMove",
+    "evoLevel": 36,
+    "evoMove": "Spider Web",
+    "evoCondition": "at night",
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Net Caster Pok\u00e9mon",
+    "catchRate": 45,
+    "baseExp": 235,
+    "evYield": {
+      "atk": 2,
+      "spe": 1
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Its enormous eyes can detect movements in almost complete darkness. Prey that passes beneath it is captured in a net before realizing that the branch above was alive.",
+      "Ogranet folds its body into the shape of a dead twig during daylight. Hikers sometimes mistake its enormous eyes for markings in the bark."
+    ],
+    "family": "Silkweave",
+    "branch": "Web tools"
+  },
+  "hatchit": {
+    "num": 3109,
+    "name": "Hatchit",
+    "types": [
+      "Bug",
+      "Ground"
+    ],
+    "baseStats": {
+      "hp": 70,
+      "atk": 70,
+      "def": 105,
+      "spa": 35,
+      "spd": 65,
+      "spe": 40
+    },
+    "abilities": {
+      "0": "Sturdy",
+      "1": "Sand Veil",
+      "H": "Burrow Guard"
+    },
+    "heightm": 0.5,
+    "weightkg": 15.3,
+    "color": "Brown",
+    "prevo": "Silkbit",
+    "evoType": "levelMove",
+    "evoLevel": 18,
+    "evoMove": "Dig",
+    "evos": [
+      "Bastilid",
+      "Pursnare"
+    ],
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Burrow Pok\u00e9mon",
+    "catchRate": 120,
+    "baseExp": 140,
+    "evYield": {
+      "def": 2
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Hatchit spends several days constructing a single burrow. It becomes extremely upset when another Pok\u00e9mon mistakes the entrance for an ordinary stone.",
+      "It detects footsteps through silk strands buried around its home. It can distinguish the footsteps of its Trainer from those of unfamiliar Pok\u00e9mon."
+    ],
+    "family": "Silkweave",
+    "branch": "Concealed traps"
+  },
+  "bastilid": {
+    "num": 3110,
+    "name": "Bastilid",
+    "types": [
+      "Bug",
+      "Steel"
+    ],
+    "baseStats": {
+      "hp": 90,
+      "atk": 95,
+      "def": 150,
+      "spa": 40,
+      "spd": 110,
+      "spe": 35
+    },
+    "abilities": {
+      "0": "Sturdy",
+      "1": "Shell Armor",
+      "H": "Burrow Guard"
+    },
+    "heightm": 1.6,
+    "weightkg": 178.6,
+    "color": "Gray",
+    "prevo": "Hatchit",
+    "evoType": "levelHold",
+    "evoLevel": 36,
+    "evoItem": "Metal Coat",
+    "evoCondition": "at level 36+ holding a Metal Coat",
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Bastion Pok\u00e9mon",
+    "catchRate": 45,
+    "baseExp": 235,
+    "evYield": {
+      "def": 3
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "It reinforces the entrance to its burrow with plates of mineral-rich silk. Even Pok\u00e9mon several times its size struggle to force the entrance open.",
+      "When protecting its young, Bastilid seals its chamber using the enormous plate on its abdomen. It will endure tremendous pressure without abandoning its post."
+    ],
+    "family": "Silkweave",
+    "branch": "Concealed traps"
+  },
+  "pursnare": {
+    "num": 3111,
+    "name": "Pursnare",
+    "types": [
+      "Bug",
+      "Ghost"
+    ],
+    "baseStats": {
+      "hp": 70,
+      "atk": 130,
+      "def": 85,
+      "spa": 50,
+      "spd": 85,
+      "spe": 100
+    },
+    "abilities": {
+      "0": "Infiltrator",
+      "1": "Stakeout",
+      "H": "Thread Ambush"
+    },
+    "heightm": 1.4,
+    "weightkg": 21.5,
+    "color": "Black",
+    "prevo": "Hatchit",
+    "evoType": "useItem",
+    "evoItem": "Dusk Stone",
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Hidden Fang Pok\u00e9mon",
+    "catchRate": 45,
+    "baseExp": 235,
+    "evYield": {
+      "atk": 3
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Its silken burrow resembles a harmless tree root. Pok\u00e9mon that step upon it are seized by fangs that emerge directly through the silk.",
+      "Pursnare repairs every tear in its home after hunting. An abandoned sleeve sometimes continues to twitch long after its inhabitant has departed."
+    ],
+    "family": "Silkweave",
+    "branch": "Concealed traps"
+  },
+  "skimlet": {
+    "num": 3112,
+    "name": "Skimlet",
+    "types": [
+      "Bug",
+      "Water"
+    ],
+    "baseStats": {
+      "hp": 55,
+      "atk": 75,
+      "def": 50,
+      "spa": 65,
+      "spd": 55,
+      "spe": 85
+    },
+    "abilities": {
+      "0": "Water Absorb",
+      "1": "Swift Swim",
+      "H": "Waterwalker"
+    },
+    "heightm": 0.6,
+    "weightkg": 7.5,
+    "color": "Blue",
+    "prevo": "Silkbit",
+    "evoType": "useItem",
+    "evoItem": "Water Stone",
+    "evos": [
+      "Bellubble"
+    ],
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Pond Skater Pok\u00e9mon",
+    "catchRate": 120,
+    "baseExp": 140,
+    "evYield": {
+      "spe": 2
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Skimlet treats the surface of a pond as an enormous web. Even the smallest ripple can reveal the location of a nearby Pok\u00e9mon.",
+      "Its feet are covered in fine hairs that repel water. Groups of Skimlet are often seen racing across calm lakes just before sunset."
+    ],
+    "family": "Silkweave",
+    "branch": "Aquatic"
+  },
+  "bellubble": {
+    "num": 3113,
+    "name": "Bellubble",
+    "types": [
+      "Bug",
+      "Water"
+    ],
+    "baseStats": {
+      "hp": 105,
+      "atk": 55,
+      "def": 85,
+      "spa": 100,
+      "spd": 125,
+      "spe": 50
+    },
+    "abilities": {
+      "0": "Water Absorb",
+      "1": "Hydration",
+      "H": "Air Reservoir"
+    },
+    "heightm": 1,
+    "weightkg": 22.7,
+    "color": "Blue",
+    "prevo": "Skimlet",
+    "evoType": "levelMove",
+    "evoLevel": 36,
+    "evoMove": "Dive",
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Diving Bell Pok\u00e9mon",
+    "catchRate": 45,
+    "baseExp": 235,
+    "evYield": {
+      "spd": 3
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Bellubble carries air from the surface to its underwater silk chamber. Smaller Pok\u00e9mon sometimes gather inside the chamber when storms disturb their homes.",
+      "It carefully monitors the air within its shelter, replacing it whenever necessary. A healthy Bellubble can remain beneath the water for days without abandoning its home."
+    ],
+    "family": "Silkweave",
+    "branch": "Aquatic"
+  },
+  "pipounce": {
+    "num": 3114,
+    "name": "Pipounce",
+    "types": [
+      "Bug"
+    ],
+    "baseStats": {
+      "hp": 55,
+      "atk": 80,
+      "def": 55,
+      "spa": 65,
+      "spd": 55,
+      "spe": 75
+    },
+    "abilities": {
+      "0": "Technician",
+      "1": "Keen Eye",
+      "H": "Limber"
+    },
+    "heightm": 0.4,
+    "weightkg": 4.1,
+    "color": "Black",
+    "prevo": "Silkbit",
+    "evoType": "levelFriendship",
+    "evoLevel": 18,
+    "evoCondition": "at level 18 or higher",
+    "evos": [
+      "Portiarch",
+      "Myrmidot"
+    ],
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Leaping Pok\u00e9mon",
+    "catchRate": 120,
+    "baseExp": 140,
+    "evYield": {
+      "spe": 2
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Pipounce carefully judges the distance of every jump before leaving the ground. Even when it misses, a safety thread allows it to climb back to its original position.",
+      "Its excellent eyesight allows it to recognize its Trainer from far away. Excited individuals repeatedly leap into the air when their favorite person returns home."
+    ],
+    "family": "Silkweave",
+    "branch": "Active hunter"
+  },
+  "portiarch": {
+    "num": 3115,
+    "name": "Portiarch",
+    "types": [
+      "Bug",
+      "Psychic"
+    ],
+    "baseStats": {
+      "hp": 75,
+      "atk": 65,
+      "def": 80,
+      "spa": 125,
+      "spd": 100,
+      "spe": 75
+    },
+    "abilities": {
+      "0": "Anticipation",
+      "1": "Analytic",
+      "H": "Mastermind"
+    },
+    "heightm": 0.9,
+    "weightkg": 18.9,
+    "color": "Purple",
+    "prevo": "Pipounce",
+    "evoType": "levelMove",
+    "evoLevel": 36,
+    "evoMove": "Calm Mind",
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Strategist Pok\u00e9mon",
+    "catchRate": 45,
+    "baseExp": 235,
+    "evYield": {
+      "spa": 2,
+      "spd": 1
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Portiarch plucks the webs of other spider Pok\u00e9mon, reproducing vibrations that resemble struggling prey. It changes its signals whenever an opponent becomes suspicious.",
+      "It has been observed taking lengthy detours to reach prey from an unexpected direction. Some Trainers claim it can anticipate the outcome of an entire battle before making its first move."
+    ],
+    "family": "Silkweave",
+    "branch": "Active hunter"
+  },
+  "myrmidot": {
+    "num": 3116,
+    "name": "Myrmidot",
+    "types": [
+      "Bug",
+      "Dark"
+    ],
+    "baseStats": {
+      "hp": 65,
+      "atk": 110,
+      "def": 80,
+      "spa": 55,
+      "spd": 80,
+      "spe": 130
+    },
+    "abilities": {
+      "0": "Infiltrator",
+      "1": "Adaptability",
+      "H": "False Colony"
+    },
+    "heightm": 0.8,
+    "weightkg": 12.1,
+    "color": "Red",
+    "prevo": "Pipounce",
+    "evoType": "levelMove",
+    "evoLevel": 36,
+    "evoMove": "Mimic",
+    "eggGroups": [
+      "Bug"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Infiltrator Pok\u00e9mon",
+    "catchRate": 45,
+    "baseExp": 235,
+    "evYield": {
+      "spe": 3
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "It raises its foremost legs to resemble the antennae of Durant. Many predators pass it by, believing that an entire colony must be lurking nearby.",
+      "Myrmidot can reproduce the walking patterns of numerous Bug Pok\u00e9mon. Researchers distinguish it from genuine ant Pok\u00e9mon by observing it when it suddenly begins to run."
+    ],
+    "family": "Silkweave",
+    "branch": "Active hunter"
+  },
+  "petalurk": {
+    "num": 3117,
+    "name": "Petalurk",
+    "types": [
+      "Bug",
+      "Grass"
+    ],
+    "baseStats": {
+      "hp": 90,
+      "atk": 115,
+      "def": 95,
+      "spa": 60,
+      "spd": 110,
+      "spe": 50
+    },
+    "abilities": {
+      "0": "Chlorophyll",
+      "1": "Flower Veil",
+      "H": "Blossom Ambush"
+    },
+    "heightm": 0.7,
+    "weightkg": 11.6,
+    "color": "White",
+    "prevo": "Silkbit",
+    "evoType": "useItem",
+    "evoItem": "Leaf Stone",
+    "eggGroups": [
+      "Bug"
+    ],
+    "baseForme": "Daisy",
+    "cosmeticFormes": [
+      "Petalurk-Buttercup",
+      "Petalurk-Cherry",
+      "Petalurk-Autumn"
+    ],
+    "formeOrder": [
+      "Petalurk",
+      "Petalurk-Buttercup",
+      "Petalurk-Cherry",
+      "Petalurk-Autumn"
+    ],
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Flower Ambush Pok\u00e9mon",
+    "catchRate": 45,
+    "baseExp": 235,
+    "evYield": {
+      "atk": 2,
+      "spd": 1
+    },
+    "growthRate": "Medium Fast",
+    "baseFriendship": 50,
+    "eggCycles": 20,
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Petalurk slowly alters the pigments in its body to resemble the flowers around it. It remains motionless for hours while awaiting unsuspecting visitors.",
+      "Many Trainers mistake a resting Petalurk for an unusually large blossom. When disturbed, its petals suddenly unfold into powerful grasping limbs."
+    ],
+    "family": "Silkweave",
+    "branch": "Camouflage"
   }
 }

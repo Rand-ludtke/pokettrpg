@@ -211,5 +211,1911 @@
         "9M"
       ]
     }
+  },
+  "silkbit": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9M",
+        "9E"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "dig": [
+        "9L21",
+        "9M"
+      ],
+      "spiderweb": [
+        "9L24"
+      ],
+      "agility": [
+        "9L27"
+      ],
+      "stickyweb": [
+        "9L30"
+      ],
+      "leechlife": [
+        "9L34"
+      ],
+      "batonpass": [
+        "9L38"
+      ],
+      "bugbuzz": [
+        "9L42"
+      ],
+      "protect": [
+        "9M"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "pounce": [
+        "9M"
+      ],
+      "infestation": [
+        "9M",
+        "9E"
+      ],
+      "skittersmack": [
+        "9M",
+        "9E"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "lunge": [
+        "9E"
+      ],
+      "fellstinger": [
+        "9E"
+      ],
+      "firstimpression": [
+        "9E"
+      ],
+      "counter": [
+        "9E"
+      ],
+      "feint": [
+        "9E"
+      ],
+      "disable": [
+        "9E"
+      ],
+      "lick": [
+        "9E"
+      ],
+      "memento": [
+        "9E"
+      ],
+      "poisonfang": [
+        "9E"
+      ]
+    }
+  },
+  "tensilk": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15"
+      ],
+      "tensionthread": [
+        "9L18",
+        "9L36"
+      ],
+      "bind": [
+        "9L0"
+      ],
+      "focusenergy": [
+        "9L20"
+      ],
+      "pinmissile": [
+        "9L24"
+      ],
+      "agility": [
+        "9L28"
+      ],
+      "counter": [
+        "9L32"
+      ],
+      "lunge": [
+        "9L40"
+      ],
+      "batonpass": [
+        "9L44"
+      ],
+      "xscissor": [
+        "9L48"
+      ],
+      "fellstinger": [
+        "9L52"
+      ],
+      "protect": [
+        "9M"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "pounce": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "dig": [
+        "9M"
+      ]
+    }
+  },
+  "arbaloom": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "bind": [
+        "9L1"
+      ],
+      "focusenergy": [
+        "9L20"
+      ],
+      "pinmissile": [
+        "9L24"
+      ],
+      "agility": [
+        "9L28"
+      ],
+      "counter": [
+        "9L32",
+        "9L48"
+      ],
+      "ballistasnare": [
+        "9L0"
+      ],
+      "payback": [
+        "9L36"
+      ],
+      "suckerpunch": [
+        "9L40"
+      ],
+      "crunch": [
+        "9L44"
+      ],
+      "stickyweb": [
+        "9L52"
+      ],
+      "firstimpression": [
+        "9L56"
+      ],
+      "foulplay": [
+        "9L60",
+        "9M"
+      ],
+      "protect": [
+        "9M"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "pounce": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "dig": [
+        "9M"
+      ],
+      "knockoff": [
+        "9M"
+      ],
+      "taunt": [
+        "9M"
+      ],
+      "poisonjab": [
+        "9M"
+      ],
+      "swordsdance": [
+        "9M"
+      ]
+    }
+  },
+  "triarac": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "bind": [
+        "9L1"
+      ],
+      "focusenergy": [
+        "9L20"
+      ],
+      "pinmissile": [
+        "9L24"
+      ],
+      "agility": [
+        "9L28"
+      ],
+      "counter": [
+        "9L32"
+      ],
+      "trifoldshot": [
+        "9L0"
+      ],
+      "metalclaw": [
+        "9L36"
+      ],
+      "ironhead": [
+        "9L40",
+        "9M"
+      ],
+      "drillrun": [
+        "9L44",
+        "9M"
+      ],
+      "xscissor": [
+        "9L48"
+      ],
+      "irondefense": [
+        "9L52"
+      ],
+      "smartstrike": [
+        "9L56"
+      ],
+      "megahorn": [
+        "9L60"
+      ],
+      "protect": [
+        "9M"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "pounce": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "dig": [
+        "9M"
+      ],
+      "flashcannon": [
+        "9M"
+      ],
+      "steelbeam": [
+        "9M"
+      ],
+      "rockblast": [
+        "9M"
+      ]
+    }
+  },
+  "slingloom": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "bind": [
+        "9L1"
+      ],
+      "focusenergy": [
+        "9L20"
+      ],
+      "pinmissile": [
+        "9L24"
+      ],
+      "agility": [
+        "9L28",
+        "9L52"
+      ],
+      "counter": [
+        "9L32"
+      ],
+      "slingspark": [
+        "9L0"
+      ],
+      "electroweb": [
+        "9L36"
+      ],
+      "electroball": [
+        "9L40"
+      ],
+      "voltswitch": [
+        "9L44"
+      ],
+      "discharge": [
+        "9L48"
+      ],
+      "bugbuzz": [
+        "9L56"
+      ],
+      "thunder": [
+        "9L60"
+      ],
+      "protect": [
+        "9M"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "pounce": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "dig": [
+        "9M"
+      ],
+      "thunderbolt": [
+        "9M"
+      ],
+      "thunderwave": [
+        "9M"
+      ],
+      "chargebeam": [
+        "9M"
+      ],
+      "energyball": [
+        "9M"
+      ]
+    }
+  },
+  "loomlet": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9L24",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "silktrap": [
+        "9L0"
+      ],
+      "protect": [
+        "9L20",
+        "9M"
+      ],
+      "stickyweb": [
+        "9L28"
+      ],
+      "spiderweb": [
+        "9L32"
+      ],
+      "signalbeam": [
+        "9L36"
+      ],
+      "lightscreen": [
+        "9L40"
+      ],
+      "reflect": [
+        "9L44"
+      ],
+      "bugbuzz": [
+        "9L48"
+      ],
+      "safeguard": [
+        "9L52"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "pounce": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "dig": [
+        "9M"
+      ]
+    }
+  },
+  "bolaselle": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9L24",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "silktrap": [
+        "9L1"
+      ],
+      "protect": [
+        "9L20",
+        "9M"
+      ],
+      "stickyweb": [
+        "9L28"
+      ],
+      "spiderweb": [
+        "9L32"
+      ],
+      "lurelasso": [
+        "9L0"
+      ],
+      "drainingkiss": [
+        "9L36"
+      ],
+      "sweetscent": [
+        "9L40"
+      ],
+      "dazzlinggleam": [
+        "9L44"
+      ],
+      "calmmind": [
+        "9L48"
+      ],
+      "bugbuzz": [
+        "9L52"
+      ],
+      "moonblast": [
+        "9L56",
+        "9M"
+      ],
+      "mysticalfire": [
+        "9L60"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "pounce": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "dig": [
+        "9M"
+      ],
+      "charm": [
+        "9M"
+      ],
+      "lightscreen": [
+        "9M"
+      ],
+      "reflect": [
+        "9M"
+      ],
+      "mistyterrain": [
+        "9M"
+      ]
+    }
+  },
+  "ogranet": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9L24",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "silktrap": [
+        "9L1"
+      ],
+      "protect": [
+        "9L20",
+        "9M"
+      ],
+      "stickyweb": [
+        "9L28"
+      ],
+      "spiderweb": [
+        "9L32"
+      ],
+      "nightcast": [
+        "9L0"
+      ],
+      "assurance": [
+        "9L36"
+      ],
+      "suckerpunch": [
+        "9L40"
+      ],
+      "throatchop": [
+        "9L44",
+        "9M"
+      ],
+      "crunch": [
+        "9L48"
+      ],
+      "leechlife": [
+        "9L52"
+      ],
+      "nastyplot": [
+        "9L56"
+      ],
+      "firstimpression": [
+        "9L60"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "pounce": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "dig": [
+        "9M"
+      ],
+      "nightslash": [
+        "9M"
+      ],
+      "lowsweep": [
+        "9M"
+      ],
+      "poisonjab": [
+        "9M"
+      ]
+    }
+  },
+  "hatchit": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "dig": [
+        "9L21",
+        "9L28",
+        "9M"
+      ],
+      "sandtomb": [
+        "9L0"
+      ],
+      "defensecurl": [
+        "9L20"
+      ],
+      "bulldoze": [
+        "9L24"
+      ],
+      "irondefense": [
+        "9L32"
+      ],
+      "counter": [
+        "9L36"
+      ],
+      "bodypress": [
+        "9L40"
+      ],
+      "ironhead": [
+        "9L44"
+      ],
+      "earthquake": [
+        "9L48"
+      ],
+      "firstimpression": [
+        "9L52"
+      ],
+      "protect": [
+        "9M"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "pounce": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ]
+    }
+  },
+  "bastilid": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "dig": [
+        "9L21",
+        "9L28",
+        "9M"
+      ],
+      "sandtomb": [
+        "9L1"
+      ],
+      "defensecurl": [
+        "9L20"
+      ],
+      "bulldoze": [
+        "9L24"
+      ],
+      "irondefense": [
+        "9L32",
+        "9L52"
+      ],
+      "hatchguard": [
+        "9L0"
+      ],
+      "metalburst": [
+        "9L36"
+      ],
+      "ironhead": [
+        "9L40"
+      ],
+      "stealthrock": [
+        "9L44"
+      ],
+      "bodypress": [
+        "9L48",
+        "9M"
+      ],
+      "heavyslam": [
+        "9L56",
+        "9M"
+      ],
+      "gyroball": [
+        "9L60"
+      ],
+      "protect": [
+        "9M"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "pounce": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "earthquake": [
+        "9M"
+      ],
+      "stoneedge": [
+        "9M"
+      ],
+      "spikes": [
+        "9M"
+      ]
+    }
+  },
+  "pursnare": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "dig": [
+        "9L21",
+        "9L28",
+        "9M"
+      ],
+      "sandtomb": [
+        "9L1"
+      ],
+      "defensecurl": [
+        "9L20"
+      ],
+      "bulldoze": [
+        "9L24"
+      ],
+      "irondefense": [
+        "9L32"
+      ],
+      "veilpierce": [
+        "9L0"
+      ],
+      "shadowsneak": [
+        "9L36"
+      ],
+      "shadowclaw": [
+        "9L40"
+      ],
+      "phantomforce": [
+        "9L44"
+      ],
+      "leechlife": [
+        "9L48"
+      ],
+      "spite": [
+        "9L52"
+      ],
+      "swordsdance": [
+        "9L56"
+      ],
+      "destinybond": [
+        "9L60"
+      ],
+      "protect": [
+        "9M"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "pounce": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "shadowball": [
+        "9M"
+      ],
+      "poltergeist": [
+        "9M"
+      ],
+      "willowisp": [
+        "9M"
+      ],
+      "hex": [
+        "9M"
+      ],
+      "taunt": [
+        "9M"
+      ]
+    }
+  },
+  "skimlet": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "watergun": [
+        "9L0"
+      ],
+      "aquajet": [
+        "9L20"
+      ],
+      "ripplestrike": [
+        "9L24"
+      ],
+      "aquaring": [
+        "9L28"
+      ],
+      "waterpulse": [
+        "9L32"
+      ],
+      "dive": [
+        "9L36"
+      ],
+      "liquidation": [
+        "9L40"
+      ],
+      "agility": [
+        "9L44"
+      ],
+      "hydropump": [
+        "9L48"
+      ],
+      "lunge": [
+        "9L52"
+      ],
+      "protect": [
+        "9M"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "pounce": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "dig": [
+        "9M"
+      ]
+    }
+  },
+  "bellubble": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "watergun": [
+        "9L1"
+      ],
+      "aquajet": [
+        "9L20"
+      ],
+      "ripplestrike": [
+        "9L24"
+      ],
+      "aquaring": [
+        "9L28"
+      ],
+      "waterpulse": [
+        "9L32"
+      ],
+      "dive": [
+        "9L36"
+      ],
+      "bellshelter": [
+        "9L0"
+      ],
+      "bubblebeam": [
+        "9L36"
+      ],
+      "brine": [
+        "9L40"
+      ],
+      "surf": [
+        "9L44"
+      ],
+      "whirlpool": [
+        "9L48"
+      ],
+      "bugbuzz": [
+        "9L52"
+      ],
+      "mirrorcoat": [
+        "9L56"
+      ],
+      "hydropump": [
+        "9L60"
+      ],
+      "protect": [
+        "9M"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "pounce": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "dig": [
+        "9M"
+      ],
+      "icebeam": [
+        "9M"
+      ],
+      "chillingwater": [
+        "9M"
+      ],
+      "raindance": [
+        "9M"
+      ],
+      "lifedew": [
+        "9M"
+      ],
+      "icywind": [
+        "9M"
+      ]
+    }
+  },
+  "pipounce": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15",
+        "9L20"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "pounce": [
+        "9L0",
+        "9M"
+      ],
+      "furyswipes": [
+        "9L24"
+      ],
+      "acrobatics": [
+        "9L28"
+      ],
+      "mimic": [
+        "9L32"
+      ],
+      "calmmind": [
+        "9L36"
+      ],
+      "suckerpunch": [
+        "9L40"
+      ],
+      "uturn": [
+        "9L44"
+      ],
+      "leechlife": [
+        "9L48"
+      ],
+      "firstimpression": [
+        "9L52"
+      ],
+      "protect": [
+        "9M"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "dig": [
+        "9M"
+      ]
+    }
+  },
+  "portiarch": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15",
+        "9L20"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "pounce": [
+        "9L1",
+        "9M"
+      ],
+      "furyswipes": [
+        "9L24"
+      ],
+      "acrobatics": [
+        "9L28"
+      ],
+      "mimic": [
+        "9L32"
+      ],
+      "calmmind": [
+        "9L36",
+        "9L48"
+      ],
+      "falsesignal": [
+        "9L0"
+      ],
+      "psybeam": [
+        "9L36"
+      ],
+      "psychic": [
+        "9L40",
+        "9M"
+      ],
+      "trick": [
+        "9L44"
+      ],
+      "futuresight": [
+        "9L52"
+      ],
+      "psychicterrain": [
+        "9L56"
+      ],
+      "storedpower": [
+        "9L60"
+      ],
+      "protect": [
+        "9M"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "dig": [
+        "9M"
+      ],
+      "psyshock": [
+        "9M"
+      ],
+      "trickroom": [
+        "9M"
+      ],
+      "shadowball": [
+        "9M"
+      ],
+      "dazzlinggleam": [
+        "9M"
+      ]
+    }
+  },
+  "myrmidot": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15",
+        "9L20"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "pounce": [
+        "9L1",
+        "9M"
+      ],
+      "furyswipes": [
+        "9L24"
+      ],
+      "acrobatics": [
+        "9L28",
+        "9M"
+      ],
+      "mimic": [
+        "9L32"
+      ],
+      "coverbreak": [
+        "9L0"
+      ],
+      "feint": [
+        "9L36"
+      ],
+      "assurance": [
+        "9L40"
+      ],
+      "knockoff": [
+        "9L44"
+      ],
+      "uturn": [
+        "9L48"
+      ],
+      "taunt": [
+        "9L52"
+      ],
+      "suckerpunch": [
+        "9L56"
+      ],
+      "firstimpression": [
+        "9L60"
+      ],
+      "protect": [
+        "9M"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "dig": [
+        "9M"
+      ],
+      "lowkick": [
+        "9M"
+      ],
+      "thief": [
+        "9M"
+      ],
+      "encore": [
+        "9M"
+      ],
+      "swordsdance": [
+        "9M"
+      ]
+    }
+  },
+  "petalurk": {
+    "learnset": {
+      "strugglebug": [
+        "9L1",
+        "9M"
+      ],
+      "tackle": [
+        "9L1"
+      ],
+      "stringshot": [
+        "9L4"
+      ],
+      "leer": [
+        "9L7"
+      ],
+      "bugbite": [
+        "9L10",
+        "9M"
+      ],
+      "bite": [
+        "9L13"
+      ],
+      "quickattack": [
+        "9L15"
+      ],
+      "tensionthread": [
+        "9L18"
+      ],
+      "petalpincer": [
+        "9L0"
+      ],
+      "absorb": [
+        "9L20"
+      ],
+      "sweetscent": [
+        "9L24"
+      ],
+      "magicalleaf": [
+        "9L28"
+      ],
+      "grassyterrain": [
+        "9L32"
+      ],
+      "seedbomb": [
+        "9L36"
+      ],
+      "synthesis": [
+        "9L40"
+      ],
+      "leechlife": [
+        "9L44"
+      ],
+      "swordsdance": [
+        "9L48"
+      ],
+      "grassyglide": [
+        "9L52"
+      ],
+      "powerwhip": [
+        "9L56"
+      ],
+      "solarblade": [
+        "9L60",
+        "9M"
+      ],
+      "protect": [
+        "9M"
+      ],
+      "substitute": [
+        "9M"
+      ],
+      "rest": [
+        "9M"
+      ],
+      "sleeptalk": [
+        "9M"
+      ],
+      "endure": [
+        "9M"
+      ],
+      "facade": [
+        "9M"
+      ],
+      "helpinghand": [
+        "9M"
+      ],
+      "trailblaze": [
+        "9M"
+      ],
+      "pounce": [
+        "9M"
+      ],
+      "infestation": [
+        "9M"
+      ],
+      "skittersmack": [
+        "9M"
+      ],
+      "terablast": [
+        "9M"
+      ],
+      "dig": [
+        "9M"
+      ],
+      "energyball": [
+        "9M"
+      ],
+      "sunnyday": [
+        "9M"
+      ],
+      "leafstorm": [
+        "9M"
+      ],
+      "bulletseed": [
+        "9M"
+      ]
+    }
   }
 }

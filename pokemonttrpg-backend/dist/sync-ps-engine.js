@@ -280,6 +280,14 @@ const SPECTRUM_COLOR_TYPES = {
 const { patches: ss2AbilityPatches, conditions: ss2AbilityConditions } = require("./data/ss2-ability-handlers");
 Object.assign(customAbilityPatches, ss2AbilityPatches);
 
+// ── Silkweave family battle behaviour ──
+// dist/data/silkweave-handlers.js: ability entries + handlers (merged here),
+// move handler patches (applied to the normalized custom move records in the
+// injection block), volatiles, and patchDex() for official-data edits
+// (Fly/Bounce vs Nightcast, Tailor screen turns, Petalurk forme aliases).
+const silkweave = require("./data/silkweave-handlers");
+Object.assign(customAbilityPatches, silkweave.abilityPatches);
+
 
 function normalizeCustomMoveEntries(rawMoves) {
     return Object.fromEntries(Object.entries(rawMoves || {}).map(([moveId, moveData]) => {
@@ -865,6 +873,9 @@ const warnedUnknownMoves = new Set();
     // Bespoke audit patches (SS2 move overhaul)
     applyCustomMoveEffectPatches(normalizedCustomMoves, extraMovePatches);
     applyCustomMoveEffectPatches(normalizedCustomDexMoves, extraMovePatches);
+    // Silkweave signature moves (see dist/data/silkweave-handlers.js)
+    applyCustomMoveEffectPatches(normalizedCustomMoves, silkweave.movePatches);
+    applyCustomMoveEffectPatches(normalizedCustomDexMoves, silkweave.movePatches);
     // Raw fan-game payload first, generated moves.js LAST: moves.js entries carry
     // the inferred SS2 mechanics (boosts/heal/drain/...) and must win over the
     // raw PBS records. Neither record contains canonical entries at this point
@@ -893,6 +904,8 @@ const warnedUnknownMoves = new Set();
     // Teleface shield, Leadership first-move, Rebellious). PS rejects unknown
     // volatile ids in addVolatile, so register them explicitly.
     Object.assign(Dex.data.Conditions, ss2AbilityConditions);
+    Object.assign(Dex.data.Conditions, silkweave.conditions);
+    silkweave.patchDex(Dex);
 
     // ── Thunderstorm (Uranium's unique weather) ──
     // Summoned by Yatagaryu's Stormbringer ability or the Thunderstorm move
@@ -1363,7 +1376,7 @@ class SyncPSEngine {
             // (this class of gap caused ???-type damage and wrong base stats).
             const speciesName = mon.species || mon.name || "";
             const speciesId = String(speciesName).toLowerCase().replace(/[^a-z0-9]/g, "");
-            if (speciesId && !Dex.data.Pokedex[speciesId]) {
+            if (speciesId && !Dex.data.Pokedex[speciesId] && !Dex.data.Aliases[speciesId]) {
                 console.warn(`[SyncPSEngine] Team references unknown species "${speciesName}" — registered ad-hoc from client stats`);
             }
             for (const m of mon.moves || []) {

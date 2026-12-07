@@ -19,5 +19,314 @@
     "isNonstandard": "Custom",
     "desc": "The user fires an ice-cold beam of tremendous power. The target has a 50% chance to be burned or a 50% chance to be frostbitten. The user must recharge next turn.",
     "shortDesc": "180 BP; user must recharge; 50% burn / 50% frostbite."
+  },
+  "tensionthread": {
+    "num": -21101,
+    "accuracy": true,
+    "basePower": 0,
+    "category": "Status",
+    "name": "Tension Thread",
+    "pp": 15,
+    "priority": 0,
+    "flags": {
+      "snatch": 1,
+      "metronome": 1
+    },
+    "target": "self",
+    "type": "Bug",
+    "boosts": {
+      "atk": 1,
+      "spe": 1
+    },
+    "secondary": null,
+    "isNonstandard": "Custom",
+    "desc": "The user draws its elastic silk tight like a spring, raising its Attack and Speed by 1 stage.",
+    "shortDesc": "Raises the user's Attack and Speed by 1.",
+    "family": "Silkweave"
+  },
+  "ballistasnare": {
+    "num": -21102,
+    "accuracy": 100,
+    "basePower": 120,
+    "category": "Physical",
+    "name": "Ballista Snare",
+    "pp": 5,
+    "priority": -4,
+    "flags": {
+      "protect": 1,
+      "mirror": 1,
+      "metronome": 1
+    },
+    "target": "normal",
+    "type": "Bug",
+    "secondary": {
+      "chance": 100,
+      "boosts": {
+        "spe": -1
+      }
+    },
+    "isNonstandard": "Custom",
+    "desc": "Usually goes last. Fails unless the selected target directly damaged the user earlier this turn (indirect damage and other attackers do not count; the user must survive). Lowers the target's Speed by 1 stage. Does not make contact.",
+    "shortDesc": "Fails unless the target hit the user this turn. Lowers its Speed.",
+    "family": "Silkweave"
+  },
+  "trifoldshot": {
+    "num": -21103,
+    "accuracy": 100,
+    "basePower": 90,
+    "category": "Physical",
+    "name": "Trifold Shot",
+    "pp": 10,
+    "priority": 0,
+    "flags": {
+      "protect": 1,
+      "mirror": 1,
+      "metronome": 1
+    },
+    "target": "normal",
+    "type": "Steel",
+    "critRatio": 2,
+    "secondary": null,
+    "isNonstandard": "Custom",
+    "desc": "The user launches a folded triangle of metallic silk. Has a higher chance for a critical hit. Does not make contact.",
+    "shortDesc": "High critical hit ratio. Does not make contact.",
+    "family": "Silkweave"
+  },
+  "slingspark": {
+    "num": -21104,
+    "accuracy": 100,
+    "basePower": 120,
+    "category": "Special",
+    "name": "Slingspark",
+    "pp": 5,
+    "priority": 0,
+    "flags": {
+      "protect": 1,
+      "mirror": 1,
+      "metronome": 1
+    },
+    "target": "normal",
+    "type": "Electric",
+    "self": {
+      "boosts": {
+        "spe": -1
+      }
+    },
+    "secondary": null,
+    "isNonstandard": "Custom",
+    "desc": "The user slings itself at the target on electrostatic silk. Lowers the user's Speed by 1 stage after a successful hit.",
+    "shortDesc": "Lowers the user's Speed by 1 after a hit.",
+    "family": "Silkweave"
+  },
+  "lurelasso": {
+    "num": -21105,
+    "accuracy": 100,
+    "basePower": 75,
+    "category": "Special",
+    "name": "Lure Lasso",
+    "pp": 10,
+    "priority": 0,
+    "flags": {
+      "protect": 1,
+      "mirror": 1,
+      "metronome": 1
+    },
+    "target": "normal",
+    "type": "Fairy",
+    "secondary": null,
+    "isNonstandard": "Custom",
+    "desc": "The user swings a fragrant bolas. The target cannot switch out while the user remains active (standard trapping immunities apply: Ghost types and Shed Shell escape).",
+    "shortDesc": "Prevents the target from switching out while the user stays.",
+    "family": "Silkweave"
+  },
+  "nightcast": {
+    "num": -21106,
+    "accuracy": 100,
+    "basePower": 85,
+    "category": "Physical",
+    "name": "Nightcast",
+    "pp": 10,
+    "priority": 0,
+    "flags": {
+      "protect": 1,
+      "mirror": 1,
+      "metronome": 1
+    },
+    "target": "normal",
+    "type": "Dark",
+    "secondary": {
+      "chance": 100,
+      "boosts": {
+        "spe": -1
+      }
+    },
+    "isNonstandard": "Custom",
+    "desc": "The user drops a silk net on the target. Lowers the target's Speed by 1 stage and can hit a target in the air during Fly or Bounce. Does not make contact.",
+    "shortDesc": "Lowers the target's Speed by 1. Hits Fly and Bounce.",
+    "family": "Silkweave"
+  },
+  "hatchguard": {
+    "num": -21107,
+    "accuracy": true,
+    "basePower": 0,
+    "category": "Status",
+    "name": "Hatch Guard",
+    "pp": 10,
+    "priority": 4,
+    "flags": {
+      "noassist": 1,
+      "failcopycat": 1
+    },
+    "target": "self",
+    "type": "Steel",
+    "stallingMove": true,
+    "volatileStatus": "hatchguard",
+    "secondary": null,
+    "isNonstandard": "Custom",
+    "desc": "The user seals itself under its armored lid, protecting it from most moves this turn. A Pokemon that makes contact with it has its Attack lowered by 1 stage. Fails more often if used in a row.",
+    "shortDesc": "Protects the user. Contact: attacker's Attack -1.",
+    "family": "Silkweave"
+  },
+  "veilpierce": {
+    "num": -21108,
+    "accuracy": 100,
+    "basePower": 80,
+    "category": "Physical",
+    "name": "Veil Pierce",
+    "pp": 10,
+    "priority": 0,
+    "flags": {
+      "contact": 1,
+      "protect": 1,
+      "mirror": 1,
+      "bypasssub": 1,
+      "metronome": 1
+    },
+    "target": "normal",
+    "type": "Ghost",
+    "secondary": null,
+    "isNonstandard": "Custom",
+    "desc": "The user's fangs pierce straight through any barrier. Bypasses Substitute, Reflect and Aurora Veil, but not Protect.",
+    "shortDesc": "Ignores Substitute, Reflect and Aurora Veil.",
+    "family": "Silkweave"
+  },
+  "ripplestrike": {
+    "num": -21109,
+    "accuracy": 100,
+    "basePower": 65,
+    "category": "Physical",
+    "name": "Ripple Strike",
+    "pp": 15,
+    "priority": 0,
+    "flags": {
+      "contact": 1,
+      "protect": 1,
+      "mirror": 1,
+      "metronome": 1
+    },
+    "target": "normal",
+    "type": "Water",
+    "secondary": {
+      "chance": 30,
+      "boosts": {
+        "spe": -1
+      }
+    },
+    "isNonstandard": "Custom",
+    "desc": "The user strikes from a spreading ripple. Has a 30% chance to lower the target's Speed by 1 stage.",
+    "shortDesc": "30% chance to lower the target's Speed by 1.",
+    "family": "Silkweave"
+  },
+  "bellshelter": {
+    "num": -21110,
+    "accuracy": true,
+    "basePower": 0,
+    "category": "Status",
+    "name": "Bell Shelter",
+    "pp": 10,
+    "priority": 0,
+    "flags": {
+      "snatch": 1,
+      "heal": 1,
+      "metronome": 1
+    },
+    "target": "self",
+    "type": "Water",
+    "secondary": null,
+    "isNonstandard": "Custom",
+    "desc": "The user refills its air bell. Restores 1/3 of its maximum HP, or 1/2 in rain, and raises its Special Defense by 1 stage.",
+    "shortDesc": "Heals 1/3 HP (1/2 in rain), raises Sp. Def by 1.",
+    "family": "Silkweave"
+  },
+  "falsesignal": {
+    "num": -21111,
+    "accuracy": 100,
+    "basePower": 80,
+    "category": "Special",
+    "name": "False Signal",
+    "pp": 10,
+    "priority": 0,
+    "flags": {
+      "protect": 1,
+      "mirror": 1,
+      "metronome": 1
+    },
+    "target": "normal",
+    "type": "Psychic",
+    "secondary": null,
+    "isNonstandard": "Custom",
+    "desc": "The user plucks a web to mimic trapped prey. Power becomes 120 if the target has successfully used a status move earlier this turn.",
+    "shortDesc": "120 power if the target used a status move this turn.",
+    "family": "Silkweave"
+  },
+  "coverbreak": {
+    "num": -21112,
+    "accuracy": 100,
+    "basePower": 65,
+    "category": "Physical",
+    "name": "Cover Break",
+    "pp": 15,
+    "priority": 0,
+    "flags": {
+      "contact": 1,
+      "protect": 1,
+      "mirror": 1,
+      "metronome": 1
+    },
+    "target": "normal",
+    "type": "Dark",
+    "selfSwitch": true,
+    "secondary": null,
+    "isNonstandard": "Custom",
+    "desc": "The user drops its disguise to strike, then switches out like U-turn.",
+    "shortDesc": "User switches out after damaging the target.",
+    "family": "Silkweave"
+  },
+  "petalpincer": {
+    "num": -21113,
+    "accuracy": 100,
+    "basePower": 85,
+    "category": "Physical",
+    "name": "Petal Pincer",
+    "pp": 10,
+    "priority": 0,
+    "flags": {
+      "contact": 1,
+      "protect": 1,
+      "mirror": 1,
+      "metronome": 1
+    },
+    "target": "normal",
+    "type": "Grass",
+    "secondary": {
+      "chance": 30,
+      "boosts": {
+        "atk": -1
+      }
+    },
+    "isNonstandard": "Custom",
+    "desc": "The user's petals snap shut around the target. Has a 30% chance to lower the target's Attack by 1 stage.",
+    "shortDesc": "30% chance to lower the target's Attack by 1.",
+    "family": "Silkweave"
   }
 }
