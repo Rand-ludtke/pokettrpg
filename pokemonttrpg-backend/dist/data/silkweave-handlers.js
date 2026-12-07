@@ -12,9 +12,8 @@
  *   movePatches    handler fields Object.assign'ed onto the normalized custom
  *                  move records (applyCustomMoveEffectPatches), so both the
  *                  global Dex and the per-battle dex propagation see them.
- *                  Data-only moves (Tension Thread, Slingspark, Ripple Strike,
- *                  Cover Break, Petal Pincer) need no patch; Trifold Shot only
- *                  gets its critRatio restored (see the patch).
+ *                  Data-only moves (Tension Thread, Trifold Shot, Slingspark,
+ *                  Ripple Strike, Cover Break, Petal Pincer) need no patch.
  *   abilityPatches full ability entries (text + handlers) merged into
  *                  customAbilityPatches; nums -22101..-22114.
  *   conditions     volatiles the handlers use, registered into
@@ -286,12 +285,8 @@ const abilityPatches = Object.fromEntries([
 
 // ── Moves ───────────────────────────────────────────────────────────────────
 const movePatches = {
-    trifoldshot: {
-        // applyCustomFieldInterpreters (sync-ps-engine.js) deletes critRatio and
-        // substitutes a move-level onModifyCritRatio, which PS never calls
-        // (getDamage runs ModifyCritRatio without onEffect). Restore the field.
-        critRatio: 2,
-    },
+    // Trifold Shot needs no patch: its critRatio 2 is a plain data field, which the
+    // engine keeps since the custom-move crit fix (test-custom-critratio.js).
     ballistasnare: {
         // Avalanche's "hit by this target this turn" test, used as a gate.
         onTry(source, target) {

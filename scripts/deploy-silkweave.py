@@ -7,7 +7,8 @@ Deploy the Silkweave family (17 spider Pokemon + Petalurk's seasonal forms) to t
 Steps:
   1. Connect (password typed at the prompt, or the PI_PASSWORD environment variable if you set it yourself).
   2. Back up every remote file this replaces as <file>.bak-silkweave (once; a second run keeps the first backup).
-  3. Upload the data packs, the backend custom dex, the battle engine wiring + Silkweave handlers, the Showdown data
+  3. Upload the data packs, the backend custom dex, the battle engine (Silkweave wiring and the fix that lets custom
+     high-crit moves keep their crit ratio) + Silkweave handlers, the Showdown data
      files and all 160 sprites (gen5 / back / shiny / back shiny, static and animated) plus the sprite index.
   4. Restart pokettrpg-backend and verify: service active, health endpoint, /api/customdex lists every Silkweave
      species, the journal shows the engine loading, every sprite file present.

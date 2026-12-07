@@ -581,9 +581,11 @@ function applyCustomFieldInterpreters(movesRecord) {
             if (src) { copyMoveMechanics(entry, src); entry.target = src.target || "field"; delete entry.terrain; n++; }
             continue;
         }
-        if (entry.critRatio) {
-            const cr = entry.critRatio;
-            entry.onModifyCritRatio = function () { return cr; };
+        // critRatio is Showdown's own move field (a crit stage: 2 = high ratio) and getDamage reads it directly. It used
+        // to be deleted here for a move-level onModifyCritRatio, which Showdown never calls (ModifyCritRatio runs without
+        // onEffect), so every custom high-crit move rolled the base 1/24. Keep the field; only a non-numeric value
+        // (none in the packs today) is dropped. Regression test: test-custom-critratio.js.
+        if (entry.critRatio !== undefined && typeof entry.critRatio !== 'number') {
             delete entry.critRatio;
             n++;
         }
