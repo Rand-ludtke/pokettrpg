@@ -323,9 +323,19 @@ function StatBar({ stat, value, level = 100 }: { stat: string; value: number; le
 }
 
 // Pokemon icon (40x30 picon style)
+// A forme named only by its string ("Deerling-Summer", "Petalurk-Cherry", "Alcremie-Ruby-Cream") has no dex entry of its own;
+// its sprite id is Showdown's "<base>-<forme>" ("deerling-summer", "alcremie-rubycream"), not the hyphen-less toID.
+function formeSpriteId(name: string): string {
+  const at = name.indexOf('-');
+  if (at <= 0) return toID(name);
+  const base = toID(name.slice(0, at));
+  const forme = toID(name.slice(at + 1));
+  return forme ? `${base}-${forme}` : base;
+}
+
 function PokemonIcon({ pokemon, style }: { pokemon: Species | string; style?: React.CSSProperties }) {
   const id = typeof pokemon === 'string'
-    ? toID(pokemon)
+    ? formeSpriteId(pokemon)
     : (pokemon.spriteid || pokemon.id || toID(pokemon.name));
   const iconRef = useRef(adapter.iconUrlWithFallback(id, () => {}));
   const [src, setSrc] = useState(() => adapter.iconUrl(id));
@@ -1168,7 +1178,7 @@ function AbilityDetail({ ability, dexData, onNavigate }: { ability: Ability; dex
       
       {ability.isNonstandard && (
         <div style={{ border: '1px solid #F56C11', background: '#4a3020', borderRadius: 3, padding: '5px 9px', margin: '8px 0', fontSize: 12 }}>
-          A made-up ability by Smogon CAP.
+          {ability.isNonstandard === 'Custom' ? 'A custom ability.' : 'A made-up ability by Smogon CAP.'}
         </div>
       )}
       
@@ -1881,7 +1891,7 @@ export function PokedexTab({ onAddToPC }: { onAddToPC?: (mons: BattlePokemon[]) 
     
     if (mode === 'abilities') {
       let list = Object.values(dexData.abilities)
-        .filter(a => a.name && !a.isNonstandard)
+        .filter(a => a.name && (!a.isNonstandard || a.isNonstandard === 'Custom'))   // custom abilities (Silkweave's, the user's own) are listed
         .sort((a, b) => a.name.localeCompare(b.name));
       
       if (query) {

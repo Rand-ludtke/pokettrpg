@@ -301,7 +301,6 @@
     "evoType": "levelHold",
     "evoLevel": 36,
     "evoItem": "Metal Coat",
-    "evoCondition": "at level 36+ holding a Metal Coat",
     "eggGroups": [
       "Bug"
     ],
@@ -645,7 +644,6 @@
     "evoType": "levelHold",
     "evoLevel": 36,
     "evoItem": "Metal Coat",
-    "evoCondition": "at level 36+ holding a Metal Coat",
     "eggGroups": [
       "Bug"
     ],
@@ -869,7 +867,6 @@
     "prevo": "Silkbit",
     "evoType": "levelFriendship",
     "evoLevel": 18,
-    "evoCondition": "at level 18 or higher",
     "evos": [
       "Portiarch",
       "Myrmidot"
