@@ -2084,7 +2084,9 @@ function spriteSetFolders(
         label: 'Animated',
       };
     case 'home':
-      return { front: shiny ? 'home-shiny' : 'home', ext: 'png', label: 'HOME' };
+      // home-back / home-back-shiny hold back views only for species that have them (the option's back is set only when
+      // the folder index lists the sprite, so other species keep their Gen 5 back).
+      return { front: shiny ? 'home-shiny' : 'home', back: shiny ? 'home-back-shiny' : 'home-back', ext: 'png', label: 'HOME' };
     case 'gen1':
       return { front: 'gen1', back: 'gen1-back', ext: 'png', label: 'Gen 1' };
     case 'gen2':

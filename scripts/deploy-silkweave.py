@@ -58,6 +58,10 @@ FILES = [
     "tauri-app/public/vendor/showdown/sprites/%s/%s.%s" % (folder, look, "gif" if folder.startswith("ani") else "png")
     for folder in SPRITE_FOLDERS for look in LOOKS
 ]
+# The WAI-illustrious designs (scripts/silkweave/wai_export.py), the HOME set: whichever have been exported so far.
+HOME_FOLDERS = ["home", "home-shiny", "home-back", "home-back-shiny"]
+FILES += [f for f in ("tauri-app/public/vendor/showdown/sprites/%s/%s.png" % (folder, look) for folder in HOME_FOLDERS for look in LOOKS)
+          if (LOCAL / f).is_file()]
 
 
 def sha(path: Path) -> str:
