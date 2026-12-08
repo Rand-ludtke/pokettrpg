@@ -175,11 +175,22 @@ def export(world_path, media, check=False, backs=False):
                 files[view + '_shiny'] = None if check else shiny_of(files[view], sid, media)
         if check:
             continue
+        cut = {}
+        for view in [v for v in views if not v.endswith('_shiny')]:
+            cut[view] = cutout((Path(media) / files[view]).read_bytes())
+        for view in [v for v in views if v.endswith('_shiny')]:
+            # the shiny is the same picture recoloured: reuse its view's mask (a recoloured backdrop is not "white")
+            from PIL import Image
+            img = Image.open(Path(media) / files[view]).convert('RGBA')
+            base = cut[view[:-len('_shiny')]]
+            if img.size != base.size:
+                img = img.resize(base.size, Image.LANCZOS)
+            img.putalpha(base.getchannel('A'))
+            cut[view] = img
         for view, folder in views.items():
-            raw = (Path(media) / files[view]).read_bytes()
             target = SPRITES / folder / ('%s.png' % sid)
             target.parent.mkdir(parents=True, exist_ok=True)
-            fit(cutout(raw)).save(target, optimize=True)
+            fit(cut[view]).save(target, optimize=True)
             report['written'] += 1
     if not check and report['written']:
         path = SPRITES / 'index.json'

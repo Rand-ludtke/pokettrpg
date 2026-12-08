@@ -140,6 +140,9 @@ def queue(world, dry=False, redo=()):
     for name, sid, s, look, prev in looks():
         eid = art_links.custom(world, 'species', name)
         old = wai_queue.find(world, eid)
+        back = wai_queue.find(world, eid + wai_queue.BACK)
+        if back and ('backs' in redo or sid + '-back' in redo) and back.get('status') != 'running':
+            back.update(status=wai_queue.WAITING, image=None, tries=0, error='')   # its front stays (T982: backs drawn from behind)
         if old and ('all' in redo or sid in redo) and old.get('status') != 'running':
             old.update(status=wai_queue.WAITING, image=None, tries=0, error='')
             wai_queue.store(world).pop(eid + wai_queue.BACK, None)
@@ -174,7 +177,7 @@ def main(argv):
     ap.add_argument('world')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--status', action='store_true')
-    ap.add_argument('--redo', default='', help="comma-separated look ids to paint again, or 'all'")
+    ap.add_argument('--redo', default='', help="comma-separated look ids to paint again, 'all', or 'backs' (every back view only)")
     a = ap.parse_args(argv[1:])
     redo = tuple(x.strip() for x in a.redo.split(',') if x.strip())
     myai()
