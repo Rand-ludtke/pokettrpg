@@ -25,14 +25,22 @@ from myai_world import myai  # noqa: E402
 
 SIZE = 192
 FOLDERS = {'front': 'home', 'front_shiny': 'home-shiny', 'back': 'home-back', 'back_shiny': 'home-back-shiny'}
-# My AI's WAI back views come out as a second front view (image_engine builds a new species' WAI prompt from its card
-# alone and drops the request's "seen from behind" text), so backs are exported only with --backs, once that is fixed;
-# until then the HOME set has no back and battles keep the 96x96 back sprite.
+# Back views are exported only with --backs (My AI paints real back views since its T983 fix; run --backs once every
+# design's back has been checked).
 FRONTS = {k: v for k, v in FOLDERS.items() if not k.startswith('back')}
+# Paintings whose white background is closed in by lines that are not body (Loomlet's back: a ring of web all round it;
+# Arbaloom's back: the silk it hangs from), so the flood from the edges cannot reach it. Every enclosed white shape in
+# these is background. Keyed by the painting, so a repaint is judged afresh; size and colour alone cannot tell these
+# from white body parts (Tensilk's white spikes are as small and as white as Arbaloom's gaps between strands).
+ENCLOSED_BACKGROUND = {
+    '5f1290775b9b4336931b757b54361899.png',   # Loomlet back
+    '73e040f1927543d3a8807f68b22136c8.png',   # Arbaloom back
+}
 
 
-def cutout(raw):
-    """RGBA with the edge-connected white background (and its pale shadow) transparent."""
+def cutout(raw, enclosed=False):
+    """RGBA with the edge-connected white background (and its pale shadow) transparent; with `enclosed`, every enclosed
+    white shape too (ENCLOSED_BACKGROUND)."""
     import numpy as np
     from PIL import Image, ImageDraw
     img = Image.open(io.BytesIO(raw)).convert('RGBA')
@@ -43,7 +51,7 @@ def cutout(raw):
     mask = Image.fromarray(np.pad(bg, 1, constant_values=True).astype(np.uint8) * 255, 'L').copy()   # writable
     ImageDraw.floodfill(mask, (0, 0), 128)
     outside = (np.asarray(mask)[1:-1, 1:-1] == 128)
-    outside |= ground(bg & ~outside, outside)
+    outside |= ground(bg & ~outside, outside, low=0.0 if enclosed else 0.6)
     out = np.asarray(img).copy()
     out[..., 3] = np.where(outside, 0, out[..., 3])
     out[..., 3] = np.where(creature(out[..., 3] > 24), out[..., 3], 0)
@@ -177,7 +185,7 @@ def export(world_path, media, check=False, backs=False):
             continue
         cut = {}
         for view in [v for v in views if not v.endswith('_shiny')]:
-            cut[view] = cutout((Path(media) / files[view]).read_bytes())
+            cut[view] = cutout((Path(media) / files[view]).read_bytes(), files[view] in ENCLOSED_BACKGROUND)
         for view in [v for v in views if v.endswith('_shiny')]:
             # the shiny is the same picture recoloured: reuse its view's mask (a recoloured backdrop is not "white")
             from PIL import Image
