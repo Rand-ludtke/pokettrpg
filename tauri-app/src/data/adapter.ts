@@ -977,7 +977,12 @@ export async function loadShowdownDex(options?: { base?: string }) {
   gBundledSprites = {};
   gPreferBackendSpriteIds = new Set<string>();
   for (const key of Object.keys(wylinSprites)) {
-    gBundledSprites[normalizeName(key)] = (wylinSprites as Record<string, Partial<Record<string, string>>>)[key] || {};
+    // The pack keeps sprite paths under public/ (scripts/split-wylin-sprites.mjs); older packs held data URLs.
+    const slots: Partial<Record<string, string>> = {};
+    for (const [slot, value] of Object.entries((wylinSprites as Record<string, Partial<Record<string, string>>>)[key] || {})) {
+      if (typeof value === 'string' && value) slots[slot] = /^(data:|https?:|blob:|\/)/.test(value) ? value : withPublicBase(value);
+    }
+    gBundledSprites[normalizeName(key)] = slots;
   }
   for (const [key, entry] of Object.entries(wylinDex as Record<string, any>)) {
     const normalizedKey = normalizeName(key);

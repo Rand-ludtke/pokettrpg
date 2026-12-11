@@ -1,10 +1,11 @@
 /**
- * Update sprite base64 data in wylin-customs.generated.json
- * from PNG files in .fusion-sprites-local/Other/BaseSprites/
+ * Update the Wylin sprites from PNG files in .fusion-sprites-local/Other/BaseSprites/: each PNG is copied to
+ * tauri-app/public/data/more-pokemon/sprites/wylin/ and wylin-customs.generated.json keeps its path (sprites are no
+ * longer embedded as base64; see scripts/split-wylin-sprites.mjs).
  *
  * Usage: node scripts/update-wylin-sprites.mjs
  */
-import { readFileSync, writeFileSync, readdirSync } from 'fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'fs';
 import { join, resolve } from 'path';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -63,9 +64,14 @@ const FILE_TO_KEY = {
   'gardevoir-wylin-mega':   'wylingardevoirmega',
 };
 
-function pngToDataUrl(filePath) {
-  const buf = readFileSync(filePath);
-  return 'data:image/png;base64,' + buf.toString('base64');
+const PUBLIC_DIR = join(ROOT, 'tauri-app', 'public');
+const SPRITE_DIR = 'data/more-pokemon/sprites/wylin';
+
+/** Copy a PNG into the public sprite folder; returns its path under public/. */
+function pngToSpritePath(filePath, fileName) {
+  mkdirSync(join(PUBLIC_DIR, SPRITE_DIR), { recursive: true });
+  copyFileSync(filePath, join(PUBLIC_DIR, SPRITE_DIR, fileName));
+  return `${SPRITE_DIR}/${fileName}`;
 }
 
 // ── Main ──
@@ -137,18 +143,18 @@ for (const [baseName, files] of groups) {
 
   // Update normal sprite → front + gen5
   if (files.normal) {
-    const dataUrl = pngToDataUrl(files.normal);
-    sprites[key].front = dataUrl;
-    sprites[key].gen5 = dataUrl;
+    const path = pngToSpritePath(files.normal, `${key}.png`);
+    sprites[key].front = path;
+    sprites[key].gen5 = path;
     console.log(`  ✓ ${key}.front/gen5 ← ${baseName}.png`);
     updated++;
   }
 
   // Update shiny sprite → shiny + gen5-shiny
   if (files.shiny) {
-    const dataUrl = pngToDataUrl(files.shiny);
-    sprites[key].shiny = dataUrl;
-    sprites[key]['gen5-shiny'] = dataUrl;
+    const path = pngToSpritePath(files.shiny, `${key}-shiny.png`);
+    sprites[key].shiny = path;
+    sprites[key]['gen5-shiny'] = path;
     console.log(`  ✓ ${key}.shiny/gen5-shiny ← ${baseName}-shiny.png`);
     updated++;
   }
