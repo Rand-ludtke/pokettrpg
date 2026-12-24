@@ -4,7 +4,7 @@ import time
 
 HOST = '192.168.10.117'
 USER = 'randl'
-PASSWORD = 'shark55'
+from pi_secret import PASSWORD, SUDO_PASSWORD  # kept out of the repository
 
 files = [
     (r'D:\GitHub\pokettrpg\tauri-app\public\data\custom-overrides\generated\extra-pokemon.json',
@@ -40,7 +40,7 @@ for local, remote in files:
 sftp.close()
 
 print('Restarting pokettrpg-backend...')
-stdin, stdout, stderr = ssh.exec_command(f'echo {PASSWORD} | sudo -S systemctl restart pokettrpg-backend 2>&1')
+stdin, stdout, stderr = ssh.exec_command(f'echo {SUDO_PASSWORD} | sudo -S systemctl restart pokettrpg-backend 2>&1')
 print(stdout.read().decode())
 
 time.sleep(3)

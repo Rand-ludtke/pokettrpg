@@ -16,7 +16,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 HOST = "192.168.10.117"
 USER = "randl"
-PASSWORD = "shark55"
+from pi_secret import PASSWORD, SUDO_PASSWORD  # kept out of the repository
 
 PROBE_JS = r"""
 const path = '/home/randl/pokettrpg/pokemonttrpg-backend/node_modules/pokemon-showdown';

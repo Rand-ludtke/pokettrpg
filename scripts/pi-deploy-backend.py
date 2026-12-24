@@ -22,7 +22,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 HOST = "192.168.10.117"
 USER = "randl"
-PASSWORD = "shark55"
+from pi_secret import PASSWORD, SUDO_PASSWORD  # kept out of the repository
 
 LOCAL_ENGINE = r"D:\GitHub\pokettrpg\pokemonttrpg-backend\dist\sync-ps-engine.js"
 REMOTE_ENGINE = "/home/randl/pokettrpg/pokemonttrpg-backend/dist/sync-ps-engine.js"
@@ -35,13 +35,26 @@ REMOTE_DATA_ROOTS = [
     "/home/randl/pokettrpg/tauri-app/public/data",
 ]
 # Override packs the fixed loader needs on the Pi (relative to data root):
-REQUIRED_PACKS = [
-    ("custom-overrides/generated", ["extra-pokemon.json", "moves.extra-pokemon.json", "items.extra-pokemon.json"]),
-    ("pokeathlon/generated", ["pokedex.pokeathlon.json"]),
-    ("sage/generated", ["moves.custom.sage.json"]),
-]
 
 LOCAL_DATA_ROOT = r"D:\GitHub\pokettrpg\tauri-app\public\data"
+
+# Every pack the battle engine reads. This used to be a hand-kept list of a few files
+# (one with a wrong name), so the Pi could run an older dex than the app.
+ENGINE_PACK_DIRS = [
+    "infinity", "uranium", "mariomon", "insurgence", "sage", "ss2-patch",
+    "soulstones-part1", "custom-overrides", "pokeathlon", "more-pokemon", "battle-sync",
+]
+REQUIRED_PACKS = [
+    (f"{pack}/generated", sorted(
+        fn for fn in os.listdir(os.path.join(LOCAL_DATA_ROOT, pack, "generated"))
+        if fn.endswith(".json") and not fn.startswith("learnsets.") and "_copy" not in fn
+    ))
+    for pack in ENGINE_PACK_DIRS
+    if os.path.isdir(os.path.join(LOCAL_DATA_ROOT, pack, "generated"))
+]
+
+# Battle effects the engine loads next to itself.
+ENGINE_HANDLER_FILES = ["silkweave-handlers.js", "ss2-ability-handlers.js", "fangame-handlers.js", "soulstones-abilities.js"]
 
 
 def sha256_of(path: str) -> str:
@@ -108,6 +121,10 @@ def main() -> int:
         sftp.put(LOCAL_DIST_MOVES, REMOTE_DIST_MOVES)
         print(f"[pi] uploaded dist moves ({REMOTE_DIST_MOVES})")
 
+    for fn in ENGINE_HANDLER_FILES:
+        sftp.put(os.path.join(os.path.dirname(LOCAL_DIST_MOVES), fn), f"{os.path.dirname(REMOTE_DIST_MOVES)}/{fn}")
+        print(f"[pi] uploaded {fn}")
+
     for remote_dir, fn, local_path in missing:
         run(ssh, f"mkdir -p '{remote_dir}'")
         sftp.put(local_path, f"{remote_dir}/{fn}")
@@ -126,7 +143,7 @@ def main() -> int:
 
     # ── 4. Restart service ──────────────────────────────────────────────────
     print("[pi] restarting pokettrpg-backend...")
-    restart_out = run(ssh, f"echo {PASSWORD} | sudo -S systemctl restart pokettrpg-backend 2>&1 && sleep 3 && systemctl is-active pokettrpg-backend", timeout=60)
+    restart_out = run(ssh, f"echo {SUDO_PASSWORD} | sudo -S systemctl restart pokettrpg-backend 2>&1 && sleep 3 && systemctl is-active pokettrpg-backend", timeout=60)
     print(f"[pi] service state: {restart_out}")
 
     # ── 5. Verify ───────────────────────────────────────────────────────────

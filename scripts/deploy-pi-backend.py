@@ -18,7 +18,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 HOST = "192.168.10.117"
 USER = "randl"
-PASSWORD = "shark55"
+from pi_secret import PASSWORD, SUDO_PASSWORD  # kept out of the repository
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PI_ROOT = "/home/randl/pokettrpg"
@@ -84,7 +84,7 @@ FILES += collect_data_files()
 
 def run(ssh: paramiko.SSHClient, cmd: str, *, sudo: bool = False) -> tuple[int, str, str]:
     if sudo:
-        cmd = f"echo {PASSWORD} | sudo -S {cmd}"
+        cmd = f"echo {SUDO_PASSWORD} | sudo -S {cmd}"
     stdin, stdout, stderr = ssh.exec_command(cmd, timeout=120)
     out = stdout.read().decode("utf-8", errors="replace")
     err = stderr.read().decode("utf-8", errors="replace")

@@ -15,7 +15,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 HOST = "192.168.10.117"
 USER = "randl"
-PASSWORD = "shark55"
+from pi_secret import PASSWORD, SUDO_PASSWORD  # kept out of the repository
 
 LOCAL_TEST = r"D:\GitHub\pokettrpg\pokemonttrpg-backend\test-royjibiv.js"
 # Must live INSIDE the backend dir on the Pi so require('pokemon-showdown')

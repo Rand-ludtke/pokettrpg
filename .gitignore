@@ -86,3 +86,6 @@ mac-build-src*/
 ## Misc large dirs
 more pokemon/
 code/
+
+## Pi password for the deploy scripts (this computer only)
+scripts/pi-password.local.txt
