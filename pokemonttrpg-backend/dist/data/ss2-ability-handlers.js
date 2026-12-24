@@ -343,7 +343,7 @@ module.exports = {
         }),
         packedsnow: ability("Packed Snow", "During Hail this Pokemon takes 0.5x damage from super-effective moves and no damage from Hail.", {
             onSourceModifyDamage(damage, attacker, defender, move) {
-                if (this.field.isWeather(['hail', 'snowscape']) && this.getEffectiveness(move, defender) > 0) {
+                if (this.field.isWeather(['hail', 'snowscape']) && defender.runEffectiveness(move) > 0) {
                     return this.chainModify(0.5);
                 }
             },

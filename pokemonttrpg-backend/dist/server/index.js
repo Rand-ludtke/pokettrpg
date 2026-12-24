@@ -45,7 +45,7 @@ const path_1 = __importDefault(require("path"));
 const fs_1 = __importDefault(require("fs"));
 const uuid_1 = require("uuid");
 const engine_1 = __importDefault(require("../engine"));
-const sync_ps_engine_1 = __importDefault(require("../sync-ps-engine"));
+const sync_ps_engine_1 = __importStar(require("../sync-ps-engine"));
 const abilities_1 = require("../data/abilities");
 const items_1 = require("../data/items");
 const showdown_converter_1 = require("../data/converters/showdown-converter");
@@ -1017,14 +1017,7 @@ function diffSprites(serverSprites, clientSprites) {
     return { missingOnClient, missingOnServer };
 }
 app.get("/api/rooms", (_req, res) => {
-    const list = Array.from(rooms.values()).map((r) => ({
-        id: r.id,
-        name: r.name,
-        players: r.players.map((p) => p.username),
-        spectCount: r.spectators.length,
-        started: r.battleStarted,
-        challengeCount: r.challenges.size,
-    }));
+    const list = Array.from(rooms.values()).map(summary);
     res.json(list);
 });
 // Custom Dex APIs
@@ -1130,6 +1123,12 @@ app.post("/api/customdex/upload", (req, res) => {
     }
     saveCustomDex(serverDex);
     saveCustomSprites(serverSprites);
+    try {
+        (0, sync_ps_engine_1.registerCustomDex)(serverDex);
+    }
+    catch (err) {
+        console.error("[customdex-upload] could not add the new entries to the battle engine:", err?.message || err);
+    }
     // Trigger fusion generation for newly added species
     if (fusionGenService && addedSpecies > 0) {
         for (const [id, s] of Object.entries(incoming.species ?? {})) {
@@ -1255,11 +1254,19 @@ app.use((err, _req, res, _next) => {
     }
 });
 const server = http_1.default.createServer(app);
-const RECONNECT_GRACE_MS = 15000; // 15 seconds to reconnect before losing battle slot
+// How long a battle waits for players who lost their connection. Long on purpose:
+// a locked phone or a router restart must not cost anybody the battle.
+const RECONNECT_GRACE_MS = Number(process.env.RECONNECT_GRACE_MS || 30 * 60000);
+// How long an open challenge survives when somebody in it drops.
+const CHALLENGE_GRACE_MS = Number(process.env.CHALLENGE_GRACE_MS || 45000);
 const io = new socket_io_1.Server(server, {
     cors: { origin: "*" },
-    pingInterval: 10000,
-    pingTimeout: 5000,
+    // A 5 second timeout dropped people on every short Wi-Fi or mobile hiccup, and
+    // whenever the Raspberry Pi was busy for a moment.
+    pingInterval: 20000,
+    pingTimeout: 30000,
+    // The default 1 MB closes the connection when a team carries custom sprite images.
+    maxHttpBufferSize: 16 * 1024 * 1024,
     // perMessageDeflate disabled: Cloudflare Tunnel (and other proxies running in
     // degraded HTTP/2-only transport mode when UDP/QUIC is blocked) can corrupt
     // compressed WebSocket frames, causing browser-side "Invalid frame header"
@@ -1279,6 +1286,501 @@ process.on("uncaughtException", (err) => {
 process.on("unhandledRejection", (err) => {
     console.error("[Server] Unhandled rejection:", err);
 });
+const userRoom = (userId) => `user:${userId}`;
+/** True while at least one tab or device of this user is connected. */
+function isUserOnline(userId) {
+    return (io.sockets.adapter.rooms.get(userRoom(userId))?.size ?? 0) > 0;
+}
+function emitToUser(userId, event, payload) {
+    io.to(userRoom(userId)).emit(event, payload);
+}
+function sendError(socket, message, extra) {
+    // `message` is what the app shows; `error` stays for older copies of the app.
+    socket.emit("error", { error: message, message, ...extra });
+}
+/** The whole log is only needed after a (re)connect. Leaving it out keeps messages small. */
+function slimState(state) {
+    const { log: _log, ...rest } = state;
+    return rest;
+}
+function isBattleLive(room) {
+    return !room.battleEnded && (room.battleStarted || room.phase === "team-preview");
+}
+function isParticipant(room, userId) {
+    return !!room.participants?.some((p) => p.id === userId);
+}
+function participantName(room, userId) {
+    return room.participants?.find((p) => p.id === userId)?.username || userId;
+}
+function getSplitSide(room, enginePlayerId) {
+    if (room.bossMode?.mergedPlayerId === enginePlayerId)
+        return { ...room.bossMode, sideId: room.bossMode.mergedSide };
+    return room.teamBattleMode?.sides.find((s) => s.mergedPlayerId === enginePlayerId);
+}
+/** Who has to decide something right now, according to the engine. */
+function getDeciders(room) {
+    const engine = room.engine;
+    const out = [];
+    for (const player of engine.getState().players) {
+        const pending = engine.getPendingDecision(player.id);
+        if (!pending)
+            continue;
+        const split = getSplitSide(room, player.id);
+        if (!split) {
+            const slots = pending.kind === "move"
+                ? pending.slots
+                : pending.slots.filter((slot) => engine.getSwitchTargets(player.id, slot).length > 0);
+            if (slots.length)
+                out.push({ playerId: player.id, enginePlayerId: player.id, kind: pending.kind, slots });
+            continue;
+        }
+        const order = engine.getSideOrder(player.id);
+        const ownerAt = (sideIndex) => split.pokemonOwnershipByIndex[order[sideIndex]];
+        const seat = (slot) => split.playerSlots.find((s) => s.slot === slot);
+        if (pending.kind === "move") {
+            // Ally Switch can swap two partners' positions: seats follow the Pokemon.
+            if (!split.allowAllySwap) {
+                for (const slot of pending.slots) {
+                    const owner = split.playerSlots.find((s) => s.playerId === ownerAt(slot));
+                    if (!owner || owner.slot === slot)
+                        continue;
+                    const previous = seat(slot);
+                    if (previous)
+                        previous.slot = owner.slot;
+                    owner.slot = slot;
+                }
+            }
+            for (const slot of pending.slots) {
+                const controller = seat(slot);
+                if (controller)
+                    out.push({ playerId: controller.playerId, enginePlayerId: player.id, kind: "move", slots: [slot], split });
+            }
+            continue;
+        }
+        for (const slot of pending.slots) {
+            const targets = engine.getSwitchTargets(player.id, slot);
+            const canFill = (playerId) => split.allowAllySwap ? targets.length > 0 : targets.some((t) => ownerAt(t) === playerId);
+            let controller = seat(slot);
+            if (!controller || !canFill(controller.playerId)) {
+                // This partner is out of Pokemon: hand the position to a partner who is
+                // still waiting for one (5v1 has more challengers than positions).
+                const activeCount = pending.slots.length ? (engine.getRequest(player.id)?.forceSwitch?.length ?? 1) : 1;
+                const waiting = split.playerSlots.find((s) => (s.slot < 0 || s.slot >= activeCount) && canFill(s.playerId));
+                if (!waiting)
+                    continue;
+                const seatNumber = waiting.slot;
+                waiting.slot = slot;
+                if (controller)
+                    controller.slot = seatNumber;
+                controller = waiting;
+            }
+            out.push({ playerId: controller.playerId, enginePlayerId: player.id, kind: "switch", slots: [slot], split });
+        }
+    }
+    return out;
+}
+const pendingDeciders = (room) => getDeciders(room).filter((d) => !room.decisions?.[d.playerId]);
+/** The engine side a real player belongs to (allies share a merged side). */
+function getEnginePlayerId(room, playerId) {
+    const state = room.engine?.getState();
+    const inSplit = (s) => s.playerSlots.some((x) => x.playerId === playerId);
+    if (room.bossMode && inSplit(room.bossMode))
+        return room.bossMode.mergedPlayerId;
+    const teamSide = room.teamBattleMode?.sides.find(inSplit);
+    if (teamSide)
+        return teamSide.mergedPlayerId;
+    return state?.players.some((p) => p.id === playerId) ? playerId : undefined;
+}
+/** Clauses about the team itself. Returns what is wrong, or null. */
+function teamClauseProblem(player, rules) {
+    const clauses = new Set([rules?.clauses ?? []].flat().map((c) => String(c).toLowerCase()));
+    if (!player?.team || !clauses.size)
+        return null;
+    const id = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const firstRepeat = (values) => values.find((v, i) => v && values.findIndex((w) => id(w) === id(v)) !== i);
+    const team = player.team;
+    const moves = team.flatMap((mon) => (mon.moves ?? []).map((m) => String(m?.name ?? m)));
+    const usedMove = (names) => moves.find((m) => names.includes(id(m)));
+    let found;
+    if (clauses.has("species") && (found = firstRepeat(team.map((mon) => mon.species ?? mon.name))))
+        return `Species Clause: more than one ${found}`;
+    if (clauses.has("item") && (found = firstRepeat(team.map((mon) => mon.item ?? ""))))
+        return `Item Clause: more than one ${found}`;
+    if (clauses.has("ohko") && (found = usedMove(["fissure", "guillotine", "horndrill", "sheercold", "bury"])))
+        return `OHKO Clause: ${found} is not allowed`;
+    if (clauses.has("evasion") && (found = usedMove(["doubleteam", "minimize"])))
+        return `Evasion Clause: ${found} is not allowed`;
+    if (clauses.has("baton") && moves.filter((m) => id(m) === "batonpass").length > 1)
+        return "Baton Pass Clause: only one Pokémon may know Baton Pass";
+    return null;
+}
+let promptCounter = 0;
+/** (Re)send one player what they should be looking at now. Always safe to repeat. */
+function promptPlayer(room, playerId, only) {
+    const engine = room.engine;
+    const enginePlayerId = getEnginePlayerId(room, playerId);
+    if (!engine || !enginePlayerId || room.battleEnded)
+        return;
+    const state = engine.getState();
+    const request = engine.getRequest(enginePlayerId);
+    const deciders = getDeciders(room);
+    const decider = deciders.find((d) => d.playerId === playerId);
+    const ourSide = `p${state.players.findIndex((p) => p.id === enginePlayerId) + 1}`;
+    const split = getSplitSide(room, enginePlayerId);
+    let side = request?.side ? { ...request.side, playerId } : undefined;
+    if (side && split && !split.allowAllySwap) {
+        const order = engine.getSideOrder(enginePlayerId);
+        side.pokemon = request.side.pokemon.filter((_, i) => split.pokemonOwnershipByIndex[order[i]] === playerId);
+    }
+    const base = { roomId: room.id, playerId, ourSide, seq: room.decisionSeq ?? 0, state: slimState(state) };
+    // Unique per prompt: the app ignores a prompt whose rqid it already answered.
+    const rqid = Date.now() * 100 + (promptCounter = (promptCounter + 1) % 100);
+    const target = only ?? io.to(userRoom(playerId));
+    if (!decider || room.decisions?.[playerId]) {
+        const waitingOn = deciders.filter((d) => !room.decisions?.[d.playerId]);
+        target.emit("promptAction", {
+            ...base,
+            waitingFor: waitingOn.length,
+            answered: !!decider, // false: nothing to decide right now, so nothing to cancel either
+            waitingOn: waitingOn.map((d) => ({ id: d.playerId, name: participantName(room, d.playerId), online: isUserOnline(d.playerId) })),
+            prompt: { wait: true, side, rqid },
+        });
+        return;
+    }
+    const { wait: _wait, forceSwitch, active, ...rest } = request;
+    const prompt = { ...rest, side, playerId, rqid, requestType: decider.kind };
+    if (decider.kind === "switch") {
+        // Only ask for positions that can really be filled.
+        prompt.forceSwitch = split ? [true] : forceSwitch.map((_f, i) => decider.slots.includes(i));
+    }
+    else {
+        prompt.active = split ? [active?.[decider.slots[0]]] : active;
+    }
+    if (split) {
+        prompt.bossSlot = decider.slots[0];
+        prompt.activeSlots = active?.length ?? forceSwitch?.length;
+    }
+    target.emit("promptAction", { ...base, prompt });
+}
+function promptEveryone(room) {
+    for (const p of room.participants ?? [])
+        promptPlayer(room, p.id);
+}
+function finishBattle(room) {
+    const engine = room.engine;
+    if (room.battleEnded)
+        return;
+    const winner = engine.getWinner();
+    const winnerName = winner ? engine.getState().players.find((p) => p.id === winner)?.name : undefined;
+    let replayId;
+    try {
+        replayId = saveReplay(room);
+    }
+    catch (err) {
+        console.error(`[Server] could not save replay for room ${room.id}:`, err?.message || err);
+    }
+    room.battleEnded = { roomId: room.id, winner, winnerName, tie: !winner, replayId };
+    room.decisions = {};
+    room.phase = "normal";
+    console.log(`[Server] Battle ${room.id} ended: ${winnerName ?? "tie"}`);
+    io.to(room.id).emit("battleEnd", room.battleEnded);
+}
+/** Tell everyone what just happened and ask for whatever the engine needs next. */
+function advanceBattle(room, result) {
+    const engine = room.engine;
+    for (let guard = 0; guard < 20; guard++) {
+        room.decisionSeq = (room.decisionSeq ?? 0) + 1;
+        room.decisions = {};
+        const state = result.state;
+        room.replay.push({ turn: state.turn, events: result.events, anim: result.anim });
+        const deciders = getDeciders(room);
+        const needsSwitch = deciders.filter((d) => d.kind === "switch").map((d) => d.playerId);
+        io.to(room.id).emit("battleUpdate", {
+            roomId: room.id,
+            seq: room.decisionSeq,
+            result: { state: slimState(state), events: result.events, anim: result.anim, logStart: result.logStart, logEnd: result.logEnd },
+            needsSwitch,
+            rooms: { trick: state.field.room, magic: state.field.magicRoom, wonder: state.field.wonderRoom },
+        });
+        if (engine.isEnded())
+            return finishBattle(room);
+        // Positions nobody can fill stay as they are; a side with nothing else to do is passed.
+        const passed = new Map();
+        for (const player of state.players) {
+            const pending = engine.getPendingDecision(player.id);
+            if (pending?.kind !== "switch")
+                continue;
+            const mine = deciders.filter((d) => d.enginePlayerId === player.id).flatMap((d) => d.slots);
+            const unfillable = pending.slots.filter((slot) => !mine.includes(slot));
+            if (unfillable.length)
+                engine.skipSwitches(player.id, unfillable);
+            if (!mine.length)
+                passed.set(player.id, engine.buildChoice(player.id, []));
+        }
+        if (passed.size) {
+            const next = engine.submitChoices(passed);
+            if (next.events.length) {
+                result = next;
+                continue;
+            }
+        }
+        const previousPhase = room.phase;
+        room.phase = needsSwitch.length ? "force-switch" : "normal";
+        if (room.phase !== previousPhase)
+            io.to(room.id).emit("phase", { roomId: room.id, phase: room.phase });
+        promptEveryone(room);
+        return;
+    }
+    console.error(`[Server] advanceBattle: room ${room.id} did not settle`);
+}
+/** Refuse an action and immediately show the player their choices again. */
+function rejectAction(room, playerId, message) {
+    if (room.decisions)
+        delete room.decisions[playerId];
+    console.warn(`[Server] Action from ${participantName(room, playerId)} refused in ${room.id}: ${message}`);
+    emitToUser(playerId, "actionRejected", { roomId: room.id, playerId, message });
+    emitToUser(playerId, "error", { error: message, message, roomId: room.id });
+    promptPlayer(room, playerId);
+}
+/** Showdown's messages, minus the wording meant for programmers. */
+function friendlyChoiceError(error) {
+    return String(error).replace(/^Can't \w+: /, "").replace(/\s*If you're not using a custom client.*$/, "");
+}
+function handleBattleAction(room, playerId, action, seq) {
+    const engine = room.engine;
+    if (room.battleEnded)
+        return emitToUser(playerId, "battleEnd", room.battleEnded);
+    room.decisions ?? (room.decisions = {});
+    if (action.type === "cancel") {
+        const had = !!room.decisions[playerId];
+        delete room.decisions[playerId];
+        if (had)
+            emitToUser(playerId, "actionCancelled", { playerId, roomId: room.id });
+        return promptPlayer(room, playerId);
+    }
+    // A slow phone can re-send an action after the turn was already played. Without
+    // this check it would count as the player's move for the NEXT turn.
+    if (typeof seq === "number" && seq !== (room.decisionSeq ?? 0))
+        return promptPlayer(room, playerId);
+    const decider = getDeciders(room).find((d) => d.playerId === playerId);
+    if (!decider)
+        return promptPlayer(room, playerId);
+    const { enginePlayerId, split, slots } = decider;
+    const raw = Array.isArray(action.choices) ? action.choices : [action];
+    const order = engine.getSideOrder(enginePlayerId);
+    const owned = split && !split.allowAllySwap
+        ? order.map((orig, i) => (split.pokemonOwnershipByIndex[orig] === playerId ? i : -1)).filter((i) => i >= 0)
+        : null;
+    const actions = [];
+    for (const [i, c] of raw.entries()) {
+        const slotIndex = split ? slots[0] : typeof c.slotIndex === "number" ? c.slotIndex : slots[i] ?? slots[0];
+        if (c.type === "switch") {
+            const local = Number(c.toIndex ?? c.switchTo);
+            const toIndex = owned ? owned[local] ?? -1 : local;
+            if (!Number.isInteger(toIndex) || toIndex < 0)
+                return rejectAction(room, playerId, "That Pokémon can't be sent in");
+            actions.push({ type: "switch", slotIndex, toIndex });
+        }
+        else if (c.type === "move") {
+            actions.push({
+                type: "move", slotIndex, moveId: c.moveId || engine.getRequest(enginePlayerId)?.active?.[slotIndex]?.moves?.[c.moveIndex]?.id,
+                moveIndex: c.moveIndex, targetLoc: c.targetLoc,
+                mega: !!c.mega, zmove: !!c.zmove, dynamax: !!c.dynamax, terastallize: !!c.terastallize,
+            });
+        }
+        else if (c.type === "auto") {
+            actions.push({ type: "move", slotIndex, moveId: "default" });
+        }
+    }
+    if (decider.kind === "switch" && actions.some((a) => a.type !== "switch")) {
+        return rejectAction(room, playerId, "Choose a Pokémon to send in first");
+    }
+    if (decider.kind === "switch") {
+        // Fewer picks than positions is fine only when the bench runs out.
+        const targets = slots.map((slot) => engine.getSwitchTargets(enginePlayerId, slot)).flat();
+        const enough = Math.min(slots.length, new Set(targets).size);
+        if (actions.length < enough)
+            return rejectAction(room, playerId, "Choose a Pokémon for every open position");
+    }
+    else if (action.type !== "auto" && !slots.every((slot) => actions.some((a) => a.slotIndex === slot))) {
+        return rejectAction(room, playerId, "Choose an action for each of your Pokémon");
+    }
+    room.decisions[playerId] = actions;
+    // Check with the engine now, while the player can still pick something else,
+    // instead of silently playing a random move later.
+    const partners = getDeciders(room).filter((d) => d.enginePlayerId === enginePlayerId);
+    if (partners.every((d) => room.decisions[d.playerId])) {
+        const all = partners.flatMap((d) => room.decisions[d.playerId]);
+        let error = engine.checkChoice(enginePlayerId, engine.buildChoice(enginePlayerId, all));
+        if (error && /needs a target|Invalid target/i.test(error)) {
+            // Partner battles in the app have no target picker yet: aim at a living foe.
+            for (const a of all)
+                if (a.type === "move" && (split || !a.targetLoc))
+                    fillTarget(engine, enginePlayerId, a);
+            error = engine.checkChoice(enginePlayerId, engine.buildChoice(enginePlayerId, all));
+        }
+        if (error) {
+            for (const d of partners)
+                rejectAction(room, d.playerId, friendlyChoiceError(error));
+            return;
+        }
+    }
+    const waiting = pendingDeciders(room);
+    if (waiting.length) {
+        // Refresh everyone who already answered so "waiting for ..." stays correct.
+        for (const p of room.participants ?? [])
+            if (!waiting.some((d) => d.playerId === p.id))
+                promptPlayer(room, p.id);
+        return;
+    }
+    const bySide = new Map();
+    for (const d of getDeciders(room))
+        bySide.set(d.enginePlayerId, [...(bySide.get(d.enginePlayerId) ?? []), ...room.decisions[d.playerId]]);
+    const choices = new Map(Array.from(bySide, ([id, acts]) => [id, engine.buildChoice(id, acts)]));
+    let result;
+    try {
+        result = engine.submitChoices(choices);
+    }
+    catch (err) {
+        // One broken move must not end the battle for everyone.
+        console.error(`[Server] Engine error in room ${room.id} (${JSON.stringify(Array.from(choices.values()))}):`, err?.stack || err);
+        room.decisions = {};
+        io.to(room.id).emit("battleNotice", { roomId: room.id, message: `Something went wrong with that move (${err?.message || err}). Please choose again.` });
+        return recoverBattle(room);
+    }
+    if (result.failed.length) {
+        for (const f of result.failed) {
+            for (const d of getDeciders(room))
+                if (d.enginePlayerId === f.playerId)
+                    rejectAction(room, d.playerId, friendlyChoiceError(f.error));
+        }
+        return;
+    }
+    advanceBattle(room, result);
+}
+function fillTarget(engine, enginePlayerId, action) {
+    const request = engine.getRequest(enginePlayerId);
+    const move = request?.active?.[action.slotIndex]?.moves?.find((m) => m.id === action.moveId) ?? request?.active?.[action.slotIndex]?.moves?.[action.moveIndex];
+    if (move?.target === "adjacentAlly") {
+        action.targetLoc = action.slotIndex === 0 ? -2 : -1;
+        return;
+    }
+    if (move?.target === "adjacentAllyOrSelf") {
+        action.targetLoc = -(action.slotIndex + 1);
+        return;
+    }
+    if (!["normal", "any", "adjacentFoe"].includes(move?.target)) {
+        delete action.targetLoc;
+        return;
+    }
+    const foes = engine.getFoeLocations(enginePlayerId, action.slotIndex);
+    if (foes.length)
+        action.targetLoc = foes[Math.floor(Math.random() * foes.length)];
+}
+/** After an engine error: undo half-made choices, then carry on from where the engine stands. */
+function recoverBattle(room) {
+    const engine = room.engine;
+    try {
+        advanceBattle(room, engine.recover());
+    }
+    catch (err) {
+        console.error(`[Server] Room ${room.id} could not be recovered:`, err?.stack || err);
+        finishBattle(room);
+    }
+}
+/** Put a returning player (or an extra tab) back into a battle, fully up to date. */
+function resumeBattle(room, socket, user) {
+    socket.join(room.id);
+    const wasAway = room.disconnectedPlayers?.delete(user.id);
+    const known = room.participants?.find((p) => p.id === user.id);
+    room.spectators = room.spectators.filter((s) => s.id !== user.id);
+    const existing = room.players.find((p) => p.id === user.id);
+    if (existing)
+        existing.socketId = socket.id;
+    else
+        room.players.push({ id: user.id, username: known?.username ?? user.username, socketId: socket.id, trainerSprite: known?.trainerSprite ?? user.trainerSprite });
+    if (wasAway) {
+        console.log(`[Server] ${user.username} is back in battle ${room.id}`);
+        io.to(room.id).emit("playerConnection", { roomId: room.id, playerId: user.id, name: participantName(room, user.id), online: true });
+        broadcastRoomSummary(room);
+    }
+    else {
+        socket.emit("roomUpdate", summary(room));
+    }
+    sendBattleSnapshot(room, socket, user.id);
+}
+function sendBattleSnapshot(room, socket, userId) {
+    if (room.phase === "team-preview") {
+        if (!userId || !room.teamPreviewResend)
+            return;
+        socket.emit("teamPreviewStarted", { roomId: room.id });
+        if (room.teamPreviewOrders?.[userId])
+            socket.emit("teamPreviewSubmitted", { roomId: room.id, playerId: userId });
+        else
+            room.teamPreviewResend(userId);
+        return;
+    }
+    if (!room.engine || !room.battleStarted)
+        return;
+    socket.emit("battleStarted", { roomId: room.id, resync: true, seq: room.decisionSeq ?? 0, state: room.engine.getState() });
+    if (room.battleEnded) {
+        socket.emit("battleEnd", room.battleEnded);
+        return;
+    }
+    socket.emit("phase", { roomId: room.id, phase: room.phase });
+    if (userId && isParticipant(room, userId))
+        promptPlayer(room, userId, socket);
+}
+/** A player lost their connection mid-battle: keep their place and tell the others. */
+function holdSeat(room, player, reason) {
+    const since = Date.now();
+    (room.disconnectedPlayers ?? (room.disconnectedPlayers = new Map())).set(player.id, { data: { ...player }, timestamp: since });
+    room.players = room.players.filter((p) => p !== player);
+    console.log(`[Server] ${player.username} lost connection to battle ${room.id} (${reason}); seat kept for ${Math.round(RECONNECT_GRACE_MS / 1000)}s`);
+    io.to(room.id).emit("playerConnection", { roomId: room.id, playerId: player.id, name: participantName(room, player.id), online: false });
+    setTimeout(() => {
+        // Only if they are STILL away since that same moment, not away again.
+        if (room.disconnectedPlayers?.get(player.id)?.timestamp !== since)
+            return;
+        room.disconnectedPlayers.delete(player.id);
+        broadcastRoomSummary(room);
+        closeRoomIfEmpty(room);
+    }, RECONNECT_GRACE_MS);
+    broadcastRoomSummary(room);
+}
+function dropAbandonedChallenges(userId) {
+    if (isUserOnline(userId))
+        return;
+    for (const room of rooms.values()) {
+        for (const challenge of Array.from(room.challenges.values())) {
+            if (challenge.owner.playerId === userId) {
+                room.challenges.delete(challenge.id);
+                emitChallengeRemoved(room, challenge.id, "creator-left");
+            }
+            else if (challenge.target?.playerId === userId) {
+                challenge.target = undefined;
+                challenge.status = "pending";
+                emitChallengeUpdated(room, challenge);
+            }
+            else if (challenge.allies.some((a) => a.playerId === userId)) {
+                challenge.allies = challenge.allies.filter((a) => a.playerId !== userId);
+                emitChallengeUpdated(room, challenge);
+            }
+            else {
+                continue;
+            }
+            broadcastRoomSummary(room);
+        }
+    }
+}
+/** Delete a battle room once nobody is in it and nobody may still come back. */
+function closeRoomIfEmpty(room) {
+    if (room.id === DEFAULT_LOBBY_ID || room.players.length || room.spectators.length || room.disconnectedPlayers?.size)
+        return;
+    if (!rooms.delete(room.id))
+        return;
+    io.emit("roomRemoved", room.id);
+}
 function emitChallengeCreated(room, challenge) {
     io.to(room.id).emit("challengeCreated", { roomId: room.id, challenge: challengeSummary(challenge) });
 }
@@ -1447,15 +1949,13 @@ function startTeamPreview(room, players, rules) {
             })),
         })),
     });
+    // Kept so a player who reconnects during team preview gets the screen again.
+    const resend = new Map();
+    room.teamPreviewResend = (playerId) => resend.get(playerId)?.();
     // Helper: emit a team preview prompt to a single player
     const emitTeamPreviewToPlayer = (playerId, side, team, maxTeamSize, previewActiveCount) => {
-        const rpSock = room.players.filter(p => p.id === playerId).map(p => p.socketId).find(sid => io.sockets.sockets.has(sid));
-        if (!rpSock)
-            return;
-        const sock = io.sockets.sockets.get(rpSock);
-        if (!sock)
-            return;
-        sock.emit("promptAction", {
+        resend.set(playerId, () => emitTeamPreviewToPlayer(playerId, side, team, maxTeamSize, previewActiveCount));
+        emitToUser(playerId, "promptAction", {
             roomId: room.id,
             requestType: "teampreview",
             playerId,
@@ -1468,7 +1968,7 @@ function startTeamPreview(room, players, rules) {
                 teamPreviewParticipants,
                 side: {
                     id: side,
-                    name: room.players.find(p => p.id === playerId)?.username || playerId,
+                    name: participantName(room, playerId),
                     pokemon: team.map((p, idx) => ({
                         id: p.id, pokemonId: p.id,
                         ident: `${side}: ${p.name || p.species}`,
@@ -1686,6 +2186,7 @@ function checkTeamPreviewComplete(room) {
     room.teamPreviewPlayerTeams = undefined;
     const rules = room.teamPreviewRules;
     room.teamPreviewRules = undefined;
+    room.teamPreviewResend = undefined;
     // Start the actual battle
     beginBattle(room, orderedPlayers, rules?.seed, rules);
 }
@@ -1758,6 +2259,9 @@ function beginBattle(room, players, seed, rules) {
             state.turn = 1;
         }
         room.battleStarted = true;
+        room.battleEnded = undefined;
+        room.decisions = {};
+        room.decisionSeq = (room.decisionSeq ?? 0) + 1;
         room.phase = "normal";
         room.forceSwitchNeeded = new Set();
         console.log(`[Server] Emitting battleStarted for room ${room.id}`);
@@ -1833,19 +2337,34 @@ function beginBattle(room, players, seed, rules) {
                 if (sc.tailwindTurns > 0)
                     scLines.push(`|-sidestart|${side}|move: Tailwind`);
             }
-            if (scLines.length > 0) {
-                initialEvents.push(...scLines);
-            }
+            // Showdown already logs what it set up itself. Adding the same line again
+            // stacked Spikes and weather twice on screen.
+            const setUp = (line) => line.split("|").slice(0, 4).join("|").replace(/move: /g, "").toLowerCase().replace(/: [^|]*/, "");
+            const logged = new Set(initialEvents.map(setUp));
+            const missing = scLines.filter((line) => !logged.has(setUp(line)));
+            initialEvents.push(...missing);
+            if (hasStart)
+                state.log.push(...missing);
         }
         if (initialEvents.length > 0) {
             const stateNoLog = { ...state, log: [] };
             io.to(room.id).emit("battleUpdate", {
-                result: { state: stateNoLog, events: initialEvents, anim: [] },
+                roomId: room.id,
+                seq: room.decisionSeq,
+                result: { state: stateNoLog, events: initialEvents, anim: [], ...(hasStart ? { logStart: 0, logEnd: state.log.length } : {}) },
                 needsSwitch: Array.from(room.forceSwitchNeeded ?? []),
             });
         }
         // Emit move prompts to each player so they can choose their first action
-        emitMovePrompts(room, state);
+        if (room.engine instanceof sync_ps_engine_1.default) {
+            if (room.engine.isEnded())
+                finishBattle(room);
+            else
+                promptEveryone(room);
+        }
+        else {
+            emitMovePrompts(room, state);
+        }
     }
     catch (err) {
         console.error(`[Server] beginBattle failed for room ${room.id}:`, err?.stack || err);
@@ -2449,23 +2968,14 @@ function launchChallenge(sourceRoom, challenge) {
             return;
         }
     }
-    const ownerSocket = io.sockets.sockets.get(challenge.owner.socketId);
-    const targetSocket = io.sockets.sockets.get(challenge.target.socketId);
-    if (!ownerSocket || !targetSocket) {
+    // By user, not by socket: a socket id changes every time somebody reconnects.
+    const everyone = [challenge.owner, challenge.target, ...challenge.allies];
+    const missing = everyone.find((p) => !isUserOnline(p.playerId));
+    if (missing) {
+        console.warn(`[Server] Challenge ${challenge.id} not started: ${missing.username} is offline`);
         emitChallengeRemoved(sourceRoom, challenge.id, "socket-disconnected");
         sourceRoom.challenges.delete(challenge.id);
         return;
-    }
-    // Check ally sockets
-    const allySockets = [];
-    for (const ally of challenge.allies) {
-        const allySock = io.sockets.sockets.get(ally.socketId);
-        if (!allySock) {
-            emitChallengeRemoved(sourceRoom, challenge.id, "socket-disconnected");
-            sourceRoom.challenges.delete(challenge.id);
-            return;
-        }
-        allySockets.push(allySock);
     }
     const battleRoomId = (0, uuid_1.v4)().slice(0, 8);
     const nameTokens = [];
@@ -2476,8 +2986,13 @@ function launchChallenge(sourceRoom, challenge) {
     const battleRoomName = `Battle: ${nameTokens.join(" • ")}`;
     const battleRoom = createRoomRecord(battleRoomId, battleRoomName);
     rooms.set(battleRoomId, battleRoom);
-    ownerSocket.join(battleRoomId);
-    targetSocket.join(battleRoomId);
+    for (const p of everyone)
+        io.in(userRoom(p.playerId)).socketsJoin(battleRoomId);
+    battleRoom.participants = everyone.map((p) => ({
+        id: p.playerId,
+        username: p.username,
+        trainerSprite: coerceTrainerSprite(p.playerPayload?.trainerSprite ?? p.playerPayload?.avatar ?? p.trainerSprite),
+    }));
     const ownerTrainerSprite = coerceTrainerSprite(challenge.owner.playerPayload?.trainerSprite ?? challenge.owner.playerPayload?.avatar ?? challenge.owner.trainerSprite);
     const targetTrainerSprite = coerceTrainerSprite(challenge.target.playerPayload?.trainerSprite ?? challenge.target.playerPayload?.avatar ?? challenge.target.trainerSprite);
     battleRoom.players.push({ id: challenge.owner.playerId, username: challenge.owner.username, socketId: challenge.owner.socketId, trainerSprite: ownerTrainerSprite });
@@ -2485,10 +3000,20 @@ function launchChallenge(sourceRoom, challenge) {
     // Join allies to the battle room as players
     for (let i = 0; i < challenge.allies.length; i++) {
         const ally = challenge.allies[i];
-        allySockets[i].join(battleRoomId);
         const allyTrainerSprite = coerceTrainerSprite(ally.playerPayload?.trainerSprite ?? ally.playerPayload?.avatar ?? ally.trainerSprite);
         battleRoom.players.push({ id: ally.playerId, username: ally.username, socketId: ally.socketId, trainerSprite: allyTrainerSprite });
     }
+    // Two people can own Pokemon with the same id; partners must be able to tell theirs apart.
+    const seenIds = new Set();
+    const prepare = (player, participant) => {
+        const clean = sanitizePlayerPayload(player, participant);
+        clean.team.forEach((mon, i) => {
+            if (!mon.id || seenIds.has(mon.id))
+                mon.id = `${mon.id || "mon"}~${participant.playerId.slice(0, 8)}-${i}`;
+            seenIds.add(mon.id);
+        });
+        return clean;
+    };
     const isBossMode = challenge.allies.length > 0 && (challenge.rules?.playerFormat || '').match(/^\d+v1$/);
     const isTeamBattle = challenge.rules?.playerFormat === '2v2-teams' || challenge.rules?.playerFormat === '3v3-teams';
     const isFFA = challenge.rules?.playerFormat === '4ffa';
@@ -2496,7 +3021,7 @@ function launchChallenge(sourceRoom, challenge) {
     if (isFFA) {
         // Free-for-all: 4 separate players, each with their own side (p1, p2, p3, p4)
         const allPlayers = [challenge.owner, challenge.target, ...challenge.allies].filter(Boolean);
-        playersPayload = allPlayers.map(p => sanitizePlayerPayload(p.playerPayload, p));
+        playersPayload = allPlayers.map(p => prepare(p.playerPayload, p));
         console.log(`[Server] FFA battle launched: ${allPlayers.map(p => p.username).join(' vs ')}`);
     }
     else if (isTeamBattle) {
@@ -2506,7 +3031,7 @@ function launchChallenge(sourceRoom, challenge) {
         const side1Participants = [challenge.owner, ...challenge.allies.slice(0, teamSize - 1)];
         const side2Participants = [challenge.target, ...challenge.allies.slice(teamSize - 1)];
         const buildMergedSide = (participants, sideName) => {
-            const payloads = participants.map(p => sanitizePlayerPayload(p.playerPayload, p));
+            const payloads = participants.map(p => prepare(p.playerPayload, p));
             const mergedTeam = [];
             const ownership = new Map();
             const ownershipByIndex = [];
@@ -2539,10 +3064,10 @@ function launchChallenge(sourceRoom, challenge) {
     else if (isBossMode) {
         // Boss battle: the challenge owner is always the solo p1 side.
         // Everyone else who joins shares the allied p2 side.
-        const ownerPayload = sanitizePlayerPayload(challenge.owner.playerPayload, challenge.owner);
+        const ownerPayload = prepare(challenge.owner.playerPayload, challenge.owner);
         const alliedPayloads = [
-            sanitizePlayerPayload(challenge.target.playerPayload, challenge.target),
-            ...challenge.allies.map(ally => sanitizePlayerPayload(ally.playerPayload, ally)),
+            prepare(challenge.target.playerPayload, challenge.target),
+            ...challenge.allies.map(ally => prepare(ally.playerPayload, ally)),
         ];
         const maxTeamLen = Math.max(...alliedPayloads.map(p => p.team.length));
         const mergedTeam = [];
@@ -2581,8 +3106,8 @@ function launchChallenge(sourceRoom, challenge) {
     else {
         // Standard 1v1 battle
         playersPayload = [
-            sanitizePlayerPayload(challenge.owner.playerPayload, challenge.owner),
-            sanitizePlayerPayload(challenge.target.playerPayload, challenge.target),
+            prepare(challenge.owner.playerPayload, challenge.owner),
+            prepare(challenge.target.playerPayload, challenge.target),
         ];
     }
     beginBattle(battleRoom, playersPayload, challenge.rules?.seed, challenge.rules);
@@ -2750,7 +3275,7 @@ function startForceSwitchTimer(room) {
             console.error(`[ForceSwitch] timer re-prompt THREW:`, err?.stack || err);
         }
         room.forceSwitchDeadline = Date.now() + FORCE_SWITCH_TIMEOUT_MS;
-        io.to(room.id).emit("phase", { phase: room.phase, deadline: room.forceSwitchDeadline });
+        io.to(room.id).emit("phase", { roomId: room.id, phase: room.phase, deadline: room.forceSwitchDeadline });
         startForceSwitchTimer(room);
     }, FORCE_SWITCH_TIMEOUT_MS);
 }
@@ -2901,7 +3426,7 @@ function processTurnWithBuffer(room) {
         if (needsSwitch.length > 0) {
             room.phase = "force-switch";
             room.forceSwitchNeeded = new Set(needsSwitch);
-            io.to(room.id).emit("phase", { phase: room.phase, deadline: (room.forceSwitchDeadline = Date.now() + FORCE_SWITCH_TIMEOUT_MS) });
+            io.to(room.id).emit("phase", { roomId: room.id, phase: room.phase, deadline: (room.forceSwitchDeadline = Date.now() + FORCE_SWITCH_TIMEOUT_MS) });
             startForceSwitchTimer(room);
             // Emit force-switch prompts to players who need to switch
             emitForceSwitchPrompts(room, result.state, needsSwitch);
@@ -2915,13 +3440,13 @@ function processTurnWithBuffer(room) {
         else {
             console.log(`[DIAG-PROTOCOL] [server] battleUpdate events=none`);
         }
-        io.to(room.id).emit("battleUpdate", { result, needsSwitch, rooms: { trick: result.state.field.room, magic: result.state.field.magicRoom, wonder: result.state.field.wonderRoom } });
+        io.to(room.id).emit("battleUpdate", { roomId: room.id, result, needsSwitch, rooms: { trick: result.state.field.room, magic: result.state.field.magicRoom, wonder: result.state.field.wonderRoom } });
         // Simple end detection: if any player's active mon is fainted and no healthy mons remain
         const sideDefeated = result.state.players.find((pl) => pl.team.every(m => m.currentHP <= 0));
         if (sideDefeated) {
             const winner = result.state.players.find(pl => pl.id !== sideDefeated.id)?.id;
             const replayId = saveReplay(room);
-            io.to(room.id).emit("battleEnd", { winner, replayId });
+            io.to(room.id).emit("battleEnd", { roomId: room.id, winner, replayId });
             clearForceSwitchTimer(room);
             clearTurnTimer(room);
         }
@@ -2952,10 +3477,21 @@ function processTurnWithBuffer(room) {
 }
 io.on("connection", (socket) => {
     let user = { id: socket.id, username: `Guest-${socket.id.slice(0, 4)}` };
+    socket.join(userRoom(user.id));
+    // The app uses this to measure the delay and to notice a dead connection quickly.
+    socket.on("latency", (reply) => {
+        if (typeof reply === "function")
+            reply();
+    });
     socket.on("identify", (data) => {
         // Accept a persistent user ID from the client so reconnections can reclaim player slots
         if (data?.userId && typeof data.userId === "string" && data.userId.trim()) {
-            user.id = data.userId.trim();
+            const nextId = data.userId.trim();
+            if (nextId !== user.id) {
+                socket.leave(userRoom(user.id));
+                user.id = nextId;
+                socket.join(userRoom(user.id));
+            }
         }
         if (data?.username)
             user.username = data.username;
@@ -2986,6 +3522,12 @@ io.on("connection", (socket) => {
         for (const room of touchedRooms) {
             broadcastRoomSummary(room);
         }
+        // Bring them straight back into a running battle, also after a page refresh,
+        // when the app itself no longer knows which room it was in.
+        for (const room of rooms.values()) {
+            if (isBattleLive(room) && isParticipant(room, user.id) && !socket.rooms.has(room.id))
+                resumeBattle(room, socket, user);
+        }
     });
     socket.on("createRoom", (data) => {
         const requestedId = data?.id && typeof data.id === "string" ? data.id.trim() : "";
@@ -3007,35 +3549,20 @@ io.on("connection", (socket) => {
     });
     socket.on("joinRoom", (data) => {
         const room = rooms.get(data.roomId);
-        if (!room)
-            return socket.emit("error", { error: "room not found" });
-        socket.join(room.id);
-        // Restore from disconnected players if this user was in grace period
-        if (room.disconnectedPlayers?.has(user.id)) {
-            const entry = room.disconnectedPlayers.get(user.id);
-            room.disconnectedPlayers.delete(user.id);
-            console.log(`[Server] Restoring disconnected player ${user.id} (${entry.data.username}) to room ${room.id}`);
-            room.players.push({
-                ...entry.data,
-                socketId: socket.id,
-                username: user.username || entry.data.username,
-                trainerSprite: user.trainerSprite || entry.data.trainerSprite,
-            });
-            io.emit("roomUpdate", summary(room));
-            socket.emit("challengeSync", { roomId: room.id, challenges: challengeSummaries(room) });
-            // If battle is in progress, send current state and re-prompt
-            if (room.battleStarted && room.engine) {
-                const state = room.engine.getState();
-                socket.emit("battleStarted", { roomId: room.id, state });
-                if (room.phase === "force-switch" && room.forceSwitchNeeded?.size) {
-                    emitForceSwitchPrompts(room, state, Array.from(room.forceSwitchNeeded));
-                }
-                else {
-                    emitMovePrompts(room, state);
-                }
-            }
+        if (!room) {
+            // Tell just this app that the room is gone, so it stops trying to get back in.
+            socket.emit("roomRemoved", data.roomId);
+            return sendError(socket, "That room no longer exists", { roomId: data.roomId });
+        }
+        // Someone who is playing here is always restored as a player, whatever the app asked for.
+        if (isParticipant(room, user.id) && (isBattleLive(room) || room.battleEnded)) {
+            resumeBattle(room, socket, user);
             return;
         }
+        // Anyone else can only watch a battle that is already running.
+        if (isBattleLive(room) && room.participants)
+            data = { ...data, role: "spectator" };
+        socket.join(room.id);
         if (data.role === "player") {
             // De-duplicate any stale entries for this user/socket
             room.spectators = room.spectators.filter((s) => s.id !== user.id && s.socketId !== socket.id);
@@ -3074,7 +3601,7 @@ io.on("connection", (socket) => {
             // Send spectator snapshot if battle started
             if (room.battleStarted && room.engine) {
                 const state = room.engine.getState();
-                socket.emit("spectate_start", { state, replay: room.replay, phase: room.phase ?? "normal", needsSwitch: Array.from(room.forceSwitchNeeded ?? []), deadline: room.forceSwitchDeadline ?? null, rooms: { trick: state.field.room, magic: state.field.magicRoom, wonder: state.field.wonderRoom } });
+                socket.emit("spectate_start", { roomId: room.id, state, replay: room.replay, phase: room.phase ?? "normal", needsSwitch: Array.from(room.forceSwitchNeeded ?? []), deadline: room.forceSwitchDeadline ?? null, rooms: { trick: state.field.room, magic: state.field.magicRoom, wonder: state.field.wonderRoom } });
             }
         }
         if (room.roomType === "map" && room.mapState) {
@@ -3085,6 +3612,21 @@ io.on("connection", (socket) => {
         }
         io.emit("roomUpdate", summary(room));
         socket.emit("challengeSync", { roomId: room.id, challenges: challengeSummaries(room) });
+    });
+    // The app has always sent this, but nothing listened: people stayed listed in rooms they left.
+    socket.on("leaveRoom", (data) => {
+        const room = data?.roomId ? rooms.get(data.roomId) : undefined;
+        if (!room)
+            return;
+        // Closing a running battle keeps your seat; you can still come back to it.
+        const seated = isBattleLive(room) && isParticipant(room, user.id);
+        socket.leave(room.id);
+        if (seated)
+            return;
+        room.players = room.players.filter((p) => p.id !== user.id);
+        room.spectators = room.spectators.filter((s) => s.id !== user.id);
+        broadcastRoomSummary(room);
+        closeRoomIfEmpty(room);
     });
     socket.on("mapUpdate", (data) => {
         const room = rooms.get(data?.roomId);
@@ -3120,56 +3662,33 @@ io.on("connection", (socket) => {
     socket.on("startBattle", (data) => {
         const room = rooms.get(data.roomId);
         if (!room)
-            return socket.emit("error", { error: "room not found" });
-        if (room.battleStarted)
-            return;
-        const battleSeed = Number.isFinite(data.seed) ? data.seed : undefined;
-        if (USE_PS_ENGINE) {
-            room.engine = new sync_ps_engine_1.default({ seed: battleSeed, rules: data.rules });
-        }
-        else {
-            room.engine = new engine_1.default({ seed: battleSeed });
-        }
-        const hydratedPlayers = data.players.map((player) => {
-            const clone = JSON.parse(JSON.stringify(player));
-            const roomPlayer = room.players.find((p) => p.id === player.id);
-            const trainerSprite = coerceTrainerSprite(clone.trainerSprite ?? clone.avatar ?? roomPlayer?.trainerSprite);
-            clone.trainerSprite = trainerSprite || undefined;
-            clone.avatar = trainerSprite || undefined;
-            return clone;
-        });
-        const state = room.engine.initializeBattle(hydratedPlayers, {
-            seed: battleSeed,
-            startConditions: data.rules?.startConditions,
-            autoTeamPreview: true,
-        });
-        if (typeof state.turn === "number" && state.turn < 1) {
-            state.turn = 1;
-        }
-        room.battleStarted = true;
-        room.phase = "normal";
-        room.forceSwitchNeeded = new Set();
-        console.log(`[Server] Emitting battleStarted for room ${room.id} (startBattle socket)`);
-        io.to(room.id).emit("battleStarted", { roomId: room.id, state });
-        // Always emit initial protocol so the client's PS Battle receives all setup lines
-        room.startProtocolSent = true;
-        const hasStart = Array.isArray(state.log) && state.log.some((l) => l.startsWith("|start"));
-        const initialEvents = hasStart
-            ? state.log.filter((l) => typeof l === 'string' && l.startsWith('|'))
-            : buildInitialBattleProtocol(state);
-        if (initialEvents.length > 0) {
-            const stateNoLog2 = { ...state, log: [] };
-            io.to(room.id).emit("battleUpdate", {
-                result: { state: stateNoLog2, events: initialEvents, anim: [] },
-                needsSwitch: Array.from(room.forceSwitchNeeded ?? []),
-            });
-        }
-        emitMovePrompts(room, state);
+            return sendError(socket, "room not found");
+        if (isBattleLive(room))
+            return sendError(socket, "A battle is already running in this room");
+        if (!Array.isArray(data.players) || data.players.length < 2)
+            return sendError(socket, "A battle needs two teams");
+        room.participants = data.players.map((p) => ({ id: p.id, username: p.name || p.id, trainerSprite: p.trainerSprite }));
+        room.bossMode = undefined;
+        room.teamBattleMode = undefined;
+        beginBattle(room, data.players, data.seed, data.rules);
     });
     socket.on("sendAction", (data) => {
         const room = rooms.get(data.roomId);
         if (!room)
-            return socket.emit("error", { error: "room not found" });
+            return sendError(socket, "room not found");
+        if (!data.action || typeof data.action.type !== "string")
+            return sendError(socket, "Unknown action", { roomId: room.id });
+        if (!room.engine || room.engine instanceof sync_ps_engine_1.default) {
+            if (room.participants && !isParticipant(room, user.id))
+                return sendError(socket, "You are watching this battle, not playing in it", { roomId: room.id });
+            if (data.playerId !== user.id)
+                return sendError(socket, "not authorized for this action", { roomId: room.id });
+        }
+        if (room.engine instanceof sync_ps_engine_1.default && room.phase !== "team-preview") {
+            handleBattleAction(room, user.id, data.action, typeof data.seq === "number" ? data.seq : undefined);
+            return;
+        }
+        // ── From here on: team preview, and the old custom engine (USE_PS_ENGINE=false) ──
         // Handle cancel action - clear the player's buffered action
         if (data.action.type === "cancel") {
             if (room.turnBuffer[data.playerId]) {
@@ -3206,7 +3725,7 @@ io.on("connection", (socket) => {
                 sender = room.players.find((p) => p.socketId === socket.id);
             }
             else {
-                return socket.emit("error", { error: "not authorized for this action" });
+                return sendError(socket, "not authorized for this action");
             }
         }
         // Handle team preview phase
@@ -3217,9 +3736,8 @@ io.on("connection", (socket) => {
                 if (!room.teamPreviewOrders)
                     room.teamPreviewOrders = {};
                 room.teamPreviewOrders[data.playerId] = data.action.order;
-                socket.emit("teamPreviewSubmitted", { playerId: data.playerId });
-                io.to(room.id).emit("teamPreviewProgress", {
-                    playerId: data.playerId,
+                socket.emit("teamPreviewSubmitted", { roomId: room.id, playerId: data.playerId });
+                io.to(room.id).emit("teamPreviewProgress", { roomId: room.id, playerId: data.playerId,
                     submitted: Object.keys(room.teamPreviewOrders).length,
                     total: totalRequired
                 });
@@ -3234,26 +3752,25 @@ io.on("connection", (socket) => {
                 const playerData = room.teamPreviewPlayerTeams?.[data.playerId] || room.teamPreviewPlayers?.find(p => p.id === data.playerId);
                 const defaultOrder = playerData?.team.map((_, i) => i + 1) || [1, 2, 3, 4, 5, 6];
                 room.teamPreviewOrders[data.playerId] = defaultOrder;
-                socket.emit("teamPreviewSubmitted", { playerId: data.playerId });
-                io.to(room.id).emit("teamPreviewProgress", {
-                    playerId: data.playerId,
+                socket.emit("teamPreviewSubmitted", { roomId: room.id, playerId: data.playerId });
+                io.to(room.id).emit("teamPreviewProgress", { roomId: room.id, playerId: data.playerId,
                     submitted: Object.keys(room.teamPreviewOrders).length,
                     total: totalRequired
                 });
                 checkTeamPreviewComplete(room);
                 return;
             }
-            return socket.emit("error", { error: "in team preview phase - must submit team order" });
+            return sendError(socket, "in team preview phase - must submit team order");
         }
         if (!room.engine)
-            return socket.emit("error", { error: "battle not started" });
+            return sendError(socket, "battle not started");
         // If we're in force-switch phase, only accept switch actions from required players
         if (room.phase === "force-switch") {
             if (!room.forceSwitchNeeded?.has(data.playerId)) {
-                return socket.emit("error", { error: "no switch required" });
+                return sendError(socket, "no switch required");
             }
             if (data.action.type !== "switch") {
-                return socket.emit("error", { error: "must switch due to faint" });
+                return sendError(socket, "must switch due to faint");
             }
             const bossSlotInfo = room.bossMode?.playerSlots.find((s) => s.playerId === data.playerId);
             const teamSideConfig = room.teamBattleMode?.sides.find((s) => s.playerSlots.some((sl) => sl.playerId === data.playerId));
@@ -3264,15 +3781,15 @@ io.on("connection", (socket) => {
                 const localToIndex = data.action.toIndex;
                 const toIndex = remapSplitTeamIndex(room, data.playerId, splitMergedPlayerId, localToIndex);
                 if (toIndex < 0) {
-                    return socket.emit("error", { error: "invalid switch target" });
+                    return sendError(socket, "invalid switch target");
                 }
                 const mergedState = room.engine.getState().players.find((p) => p.id === splitMergedPlayerId);
                 if (!mergedState) {
-                    return socket.emit("error", { error: "merged side not found" });
+                    return sendError(socket, "merged side not found");
                 }
                 const targetMon = mergedState.team[toIndex];
                 if (!targetMon || targetMon.currentHP <= 0) {
-                    return socket.emit("error", { error: "cannot switch to a fainted Pokemon" });
+                    return sendError(socket, "cannot switch to a fainted Pokemon");
                 }
                 room.turnBuffer[data.playerId] = {
                     type: "switch",
@@ -3305,7 +3822,7 @@ io.on("connection", (socket) => {
                     .filter((c) => typeof c.slotIndex === "number");
                 for (const c of choices) {
                     if (usedBench.has(c.toIndex)) {
-                        return socket.emit("error", { error: "cannot switch two slots to the same Pokemon" });
+                        return sendError(socket, "cannot switch two slots to the same Pokemon");
                     }
                     usedBench.add(c.toIndex);
                 }
@@ -3331,11 +3848,11 @@ io.on("connection", (socket) => {
                 }
                 {
                     const s = room.engine.getState();
-                    io.to(room.id).emit("battleUpdate", { result: res, needsSwitch: Array.from(room.forceSwitchNeeded), deadline: room.forceSwitchDeadline ?? null, rooms: { trick: s.field.room, magic: s.field.magicRoom, wonder: s.field.wonderRoom } });
+                    io.to(room.id).emit("battleUpdate", { roomId: room.id, result: res, needsSwitch: Array.from(room.forceSwitchNeeded), deadline: room.forceSwitchDeadline ?? null, rooms: { trick: s.field.room, magic: s.field.magicRoom, wonder: s.field.wonderRoom } });
                 }
                 if (room.forceSwitchNeeded.size === 0) {
                     room.phase = "normal";
-                    io.to(room.id).emit("phase", { phase: room.phase });
+                    io.to(room.id).emit("phase", { roomId: room.id, phase: room.phase });
                     clearForceSwitchTimer(room);
                     room.lastPromptByPlayer = {};
                     const freshState = room.engine.getState();
@@ -3370,11 +3887,11 @@ io.on("connection", (socket) => {
                 // Broadcast and check completion (same as normal path below)
                 {
                     const s = room.engine.getState();
-                    io.to(room.id).emit("battleUpdate", { result: res, needsSwitch: Array.from(room.forceSwitchNeeded), deadline: room.forceSwitchDeadline ?? null, rooms: { trick: s.field.room, magic: s.field.magicRoom, wonder: s.field.wonderRoom } });
+                    io.to(room.id).emit("battleUpdate", { roomId: room.id, result: res, needsSwitch: Array.from(room.forceSwitchNeeded), deadline: room.forceSwitchDeadline ?? null, rooms: { trick: s.field.room, magic: s.field.magicRoom, wonder: s.field.wonderRoom } });
                 }
                 if (room.forceSwitchNeeded.size === 0) {
                     room.phase = "normal";
-                    io.to(room.id).emit("phase", { phase: room.phase });
+                    io.to(room.id).emit("phase", { roomId: room.id, phase: room.phase });
                     clearForceSwitchTimer(room);
                     room.lastPromptByPlayer = {};
                     const freshState = room.engine.getState();
@@ -3388,14 +3905,14 @@ io.on("connection", (socket) => {
                     const usedIndices = new Set();
                     for (const c of switchChoices) {
                         if (c.type !== 'switch' || typeof c.toIndex !== 'number') {
-                            return socket.emit("error", { error: "invalid multi-slot switch choice" });
+                            return sendError(socket, "invalid multi-slot switch choice");
                         }
                         const targetMon = forceSwitchPlayer.team[c.toIndex];
                         if (!targetMon || targetMon.currentHP <= 0) {
-                            return socket.emit("error", { error: "cannot switch to a fainted Pokemon" });
+                            return sendError(socket, "cannot switch to a fainted Pokemon");
                         }
                         if (usedIndices.has(c.toIndex)) {
-                            return socket.emit("error", { error: "cannot switch two slots to the same Pokemon" });
+                            return sendError(socket, "cannot switch two slots to the same Pokemon");
                         }
                         usedIndices.add(c.toIndex);
                     }
@@ -3406,13 +3923,13 @@ io.on("connection", (socket) => {
                         ? room.engine.getPokemonAtSideIndex(data.playerId, toIdx)
                         : forceSwitchPlayer.team[toIdx];
                     if (!targetMon || targetMon.currentHP <= 0) {
-                        return socket.emit("error", { error: "cannot switch to a fainted Pokemon" });
+                        return sendError(socket, "cannot switch to a fainted Pokemon");
                     }
                     const isSameMon = (room.engine instanceof sync_ps_engine_1.default && typeof room.engine.isSideIndexActive === 'function')
                         ? room.engine.isSideIndexActive(data.playerId, toIdx)
                         : (toIdx === forceSwitchPlayer.activeIndex);
                     if (isSameMon) {
-                        return socket.emit("error", { error: "cannot switch to the same Pokemon" });
+                        return sendError(socket, "cannot switch to the same Pokemon");
                     }
                 }
             }
@@ -3485,11 +4002,11 @@ io.on("connection", (socket) => {
             console.log(`[ForceSwitch] After cleanup: forceSwitchNeeded=${JSON.stringify(Array.from(room.forceSwitchNeeded))}`);
             {
                 const s = room.engine.getState();
-                io.to(room.id).emit("battleUpdate", { result: res, needsSwitch: Array.from(room.forceSwitchNeeded), deadline: room.forceSwitchDeadline ?? null, rooms: { trick: s.field.room, magic: s.field.magicRoom, wonder: s.field.wonderRoom } });
+                io.to(room.id).emit("battleUpdate", { roomId: room.id, result: res, needsSwitch: Array.from(room.forceSwitchNeeded), deadline: room.forceSwitchDeadline ?? null, rooms: { trick: s.field.room, magic: s.field.magicRoom, wonder: s.field.wonderRoom } });
             }
             if (room.forceSwitchNeeded.size === 0) {
                 room.phase = "normal";
-                io.to(room.id).emit("phase", { phase: room.phase });
+                io.to(room.id).emit("phase", { roomId: room.id, phase: room.phase });
                 clearForceSwitchTimer(room);
                 // Clear prompt dedup so the next emitMovePrompts isn't blocked
                 room.lastPromptByPlayer = {};
@@ -3538,7 +4055,7 @@ io.on("connection", (socket) => {
             const normalLookupPlayerId = normalSplitMergedPlayerId || data.playerId;
             const remappedToIndex = remapSplitTeamIndex(room, data.playerId, normalSplitMergedPlayerId, data.action.toIndex ?? data.action.switchTo);
             if (remappedToIndex < 0) {
-                return socket.emit("error", { error: "invalid switch target" });
+                return sendError(socket, "invalid switch target");
             }
             const normalPlayer = normalState.players.find(p => p.id === normalLookupPlayerId);
             if (normalPlayer) {
@@ -3546,7 +4063,7 @@ io.on("connection", (socket) => {
                     ? room.engine.getPokemonAtSideIndex(normalLookupPlayerId, remappedToIndex)
                     : normalPlayer.team[remappedToIndex];
                 if (!targetMon || targetMon.currentHP <= 0) {
-                    return socket.emit("error", { error: "cannot switch to a fainted Pokemon" });
+                    return sendError(socket, "cannot switch to a fainted Pokemon");
                 }
                 const isSameMon = (room.engine instanceof sync_ps_engine_1.default && typeof room.engine.isSideIndexActive === 'function')
                     ? room.engine.isSideIndexActive(normalLookupPlayerId, remappedToIndex)
@@ -3554,7 +4071,7 @@ io.on("connection", (socket) => {
                         ? (normalPlayer.activeIndices?.[normalSplitSlot] ?? normalPlayer.activeIndex)
                         : normalPlayer.activeIndex));
                 if (isSameMon) {
-                    return socket.emit("error", { error: "cannot switch to the same Pokemon" });
+                    return sendError(socket, "cannot switch to the same Pokemon");
                 }
             }
         }
@@ -3629,7 +4146,7 @@ io.on("connection", (socket) => {
                 // Support both switchTo (legacy) and toIndex
                 const targetIndex = remapSplitTeamIndex(room, data.playerId, normalSplitMergedPlayerId, data.action.toIndex ?? data.action.switchTo);
                 if (targetIndex < 0) {
-                    return socket.emit("error", { error: "invalid switch target" });
+                    return sendError(socket, "invalid switch target");
                 }
                 processedAction = {
                     type: "switch",
@@ -3756,15 +4273,18 @@ io.on("connection", (socket) => {
         const room = rooms.get(data.roomId);
         if (!room)
             return;
-        io.to(room.id).emit("chatMessage", { user: user.username, text: data.text, time: Date.now() });
+        io.to(room.id).emit("chatMessage", { roomId: room.id, user: user.username, text: data.text, time: Date.now() });
     });
     socket.on("createChallenge", (data) => {
         const room = data?.roomId ? rooms.get(data.roomId) : undefined;
         if (!room)
-            return socket.emit("error", { error: "room not found" });
-        const isPlayer = Boolean(findPlayerBySocket(room, socket.id));
+            return sendError(socket, "room not found");
+        const isPlayer = room.players.some((p) => p.id === user.id);
         if (!isPlayer)
-            return socket.emit("error", { error: "must join as player" });
+            return sendError(socket, "must join as player");
+        const problem = teamClauseProblem(data?.player, data?.rules);
+        if (problem)
+            return sendError(socket, problem);
         const rawId = typeof data?.challengeId === "string" ? data.challengeId.trim() : "";
         const challengeId = rawId && !room.challenges.has(rawId) ? rawId : (0, uuid_1.v4)().slice(0, 8);
         const targetPlayer = data?.toPlayerId ? room.players.find((p) => p.id === data.toPlayerId) : undefined;
@@ -3811,8 +4331,8 @@ io.on("connection", (socket) => {
         const challenge = data?.challengeId ? room.challenges.get(data.challengeId) : undefined;
         if (!challenge)
             return;
-        if (challenge.owner.socketId !== socket.id)
-            return socket.emit("error", { error: "not authorized" });
+        if (challenge.owner.playerId !== user.id)
+            return sendError(socket, "not authorized");
         room.challenges.delete(challenge.id);
         emitChallengeRemoved(room, challenge.id, "cancelled");
         broadcastRoomSummary(room);
@@ -3820,18 +4340,22 @@ io.on("connection", (socket) => {
     socket.on("respondChallenge", (data) => {
         const room = data?.roomId ? rooms.get(data.roomId) : undefined;
         if (!room)
-            return socket.emit("error", { error: "room not found" });
+            return sendError(socket, "room not found");
         const challenge = data?.challengeId ? room.challenges.get(data.challengeId) : undefined;
         if (!challenge)
-            return socket.emit("error", { error: "challenge not found" });
+            return sendError(socket, "challenge not found");
+        // Before taking a place in the challenge, so a refused team does not block it.
+        const problem = data?.accepted ? teamClauseProblem(data.player, challenge.rules) : null;
+        if (problem)
+            return sendError(socket, problem);
         let participant;
-        if (challenge.owner.socketId === socket.id)
+        if (challenge.owner.playerId === user.id)
             participant = challenge.owner;
-        if (!participant && challenge.target && challenge.target.socketId === socket.id)
+        if (!participant && challenge.target && challenge.target.playerId === user.id)
             participant = challenge.target;
         if (!participant) {
             // Check if already an ally
-            participant = challenge.allies.find(a => a.socketId === socket.id);
+            participant = challenge.allies.find(a => a.playerId === user.id);
         }
         if (!participant && data?.accepted) {
             // New player joining - determine which slot to fill
@@ -3859,7 +4383,7 @@ io.on("connection", (socket) => {
             }
         }
         if (!participant)
-            return socket.emit("error", { error: "not part of challenge" });
+            return sendError(socket, "not part of challenge");
         if (!data?.accepted) {
             // If an ally declines, remove just that ally; if owner/target declines, cancel the whole challenge
             const allyIdx = challenge.allies.indexOf(participant);
@@ -3876,13 +4400,14 @@ io.on("connection", (socket) => {
             return;
         }
         if (!data?.player)
-            return socket.emit("error", { error: "team payload required" });
+            return sendError(socket, "team payload required");
         const participantPayload = JSON.parse(JSON.stringify(data.player));
         const participantTrainerSprite = coerceTrainerSprite(participantPayload?.trainerSprite ?? participantPayload?.avatar ?? user.trainerSprite);
         if (participantTrainerSprite) {
             participantPayload.trainerSprite = participantTrainerSprite;
             participantPayload.avatar = participantTrainerSprite;
         }
+        participant.socketId = socket.id;
         participant.accepted = true;
         participant.username = user.username;
         participant.trainerSprite = participantTrainerSprite;
@@ -3899,80 +4424,38 @@ io.on("connection", (socket) => {
     // Explicit state recovery — client requests full current state after reconnecting
     socket.on("requestBattleState", (data) => {
         const room = data?.roomId ? rooms.get(data.roomId) : undefined;
-        if (!room || !room.engine || !room.battleStarted)
+        if (!room)
             return;
-        const state = room.engine.getState();
-        socket.emit("battleStarted", { roomId: room.id, state });
-        // Clear dedup so re-prompt isn't blocked
-        room.lastPromptByPlayer = {};
-        if (room.phase === "force-switch" && room.forceSwitchNeeded?.size) {
-            // Re-send switch prompts, never move prompts — a move prompt in this
-            // phase is always the stale-request blank that soft-locks the client.
-            emitForceSwitchPrompts(room, state, Array.from(room.forceSwitchNeeded));
+        if (isParticipant(room, user.id)) {
+            if (socket.rooms.has(room.id))
+                sendBattleSnapshot(room, socket, user.id);
+            else
+                resumeBattle(room, socket, user);
+            return;
         }
-        else {
-            emitMovePrompts(room, state);
-        }
+        if (socket.rooms.has(room.id))
+            sendBattleSnapshot(room, socket);
     });
-    socket.on("disconnect", () => {
+    socket.on("disconnect", (reason) => {
+        // Another tab or device of the same person is still here: nothing is lost.
+        const others = Array.from(io.sockets.adapter.rooms.get(userRoom(user.id)) ?? []).filter((id) => id !== socket.id);
         for (const room of rooms.values()) {
-            // Find if this socket is a player in an active battle
             const player = room.players.find((p) => p.socketId === socket.id);
-            if (player && room.battleStarted) {
-                // Battle in progress: move to grace period instead of removing
-                if (!room.disconnectedPlayers)
-                    room.disconnectedPlayers = new Map();
-                room.disconnectedPlayers.set(player.id, { data: { ...player }, timestamp: Date.now() });
-                room.players = room.players.filter((p) => p.socketId !== socket.id);
-                console.log(`[Server] Player ${player.id} (${player.username}) disconnected from battle room ${room.id} — grace period ${RECONNECT_GRACE_MS}ms`);
-                // After grace period, remove permanently if not reconnected
-                setTimeout(() => {
-                    const entry = room.disconnectedPlayers?.get(player.id);
-                    if (entry) {
-                        room.disconnectedPlayers.delete(player.id);
-                        console.log(`[Server] Grace period expired for ${player.id} in room ${room.id}`);
-                        broadcastRoomSummary(room);
-                        const isEmpty = room.players.length === 0 && room.spectators.length === 0 && (!room.disconnectedPlayers || room.disconnectedPlayers.size === 0);
-                        if (isEmpty && room.id !== DEFAULT_LOBBY_ID) {
-                            rooms.delete(room.id);
-                            io.emit("roomRemoved", { id: room.id });
-                        }
-                    }
-                }, RECONNECT_GRACE_MS);
-                broadcastRoomSummary(room);
+            const stillHere = others.find((id) => io.sockets.sockets.get(id)?.rooms.has(room.id));
+            if (player && stillHere) {
+                player.socketId = stillHere;
                 continue;
             }
-            // Not in active battle: remove immediately (original behavior)
-            const removed = removeClientFromRoom(room, socket.id);
-            if (removed) {
-                // Clean up challenges involving this socket
-                for (const challenge of Array.from(room.challenges.values())) {
-                    if (challenge.owner.socketId === socket.id) {
-                        room.challenges.delete(challenge.id);
-                        emitChallengeRemoved(room, challenge.id, "creator-left");
-                    }
-                    else if (challenge.target && challenge.target.socketId === socket.id) {
-                        challenge.target = undefined;
-                        challenge.status = "pending";
-                        emitChallengeUpdated(room, challenge);
-                    }
-                    else {
-                        // Check if disconnecting player was an ally
-                        const allyIdx = challenge.allies.findIndex(a => a.socketId === socket.id);
-                        if (allyIdx >= 0) {
-                            challenge.allies.splice(allyIdx, 1);
-                            emitChallengeUpdated(room, challenge);
-                        }
-                    }
-                }
+            if (player && isBattleLive(room)) {
+                holdSeat(room, player, reason);
+                continue;
+            }
+            if (removeClientFromRoom(room, socket.id))
                 broadcastRoomSummary(room);
-            }
-            const isEmpty = room.players.length === 0 && room.spectators.length === 0 && (!room.disconnectedPlayers || room.disconnectedPlayers.size === 0);
-            if (isEmpty && room.id !== DEFAULT_LOBBY_ID) {
-                rooms.delete(room.id);
-                io.emit("roomRemoved", { id: room.id });
-            }
+            closeRoomIfEmpty(room);
         }
+        if (!others.length)
+            setTimeout(() => dropAbandonedChallenges(user.id), CHALLENGE_GRACE_MS);
     });
 });
 function summary(room) {

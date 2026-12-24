@@ -370,7 +370,10 @@ body {
   position: relative;
   display: block;
   float: left;
-  width: 102px;
+  /* Fixed 102px cut names off and pushed the HP numbers outside the button. */
+  width: auto;
+  min-width: 102px;
+  padding-right: 8px !important;
   min-height: 30px;
   margin-right: 4px;
   font: 9pt Verdana, sans-serif;
@@ -382,7 +385,7 @@ body {
 
 .ps-battle-panel .switchmenu .switchbutton .pokemonname {
   display: inline-block;
-  max-width: 58px;
+  max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -540,6 +543,39 @@ body {
     min-height: auto;
   }
 
+  /* Battle field, then buttons, then log. The field is always 640px wide inside, so it is
+     shrunk to the screen; before, half of it (and the opponent) was cut off and the
+     buttons lay on top of the rest. */
+  .ps-battle-panel .ps-room {
+    display: flex;
+    flex-direction: column;
+  }
+  .ps-battle-panel .ps-room > .battle {
+    position: relative;
+    top: auto;
+    left: auto;
+    order: 1;
+    flex: none;
+    zoom: var(--battle-zoom, 1);
+  }
+  .ps-battle-panel .ps-room > .battle-controls { order: 2; }
+  .ps-battle-panel .ps-room > .battle-log-add { order: 3; }
+  .ps-battle-panel .ps-room > .battle-log { order: 4; }
+  .ps-battle-panel .ps-room > .battle-log,
+  .ps-battle-panel .ps-room > .battle-log-add {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: auto;
+    margin-top: 6px;
+  }
+  .ps-battle-panel .ps-room > .battle-log { height: 240px; }
+
+  .ps-battle-panel .movemenu,
+  .ps-battle-panel .switchmenu { margin-right: 0; }
+
   .ps-battle-panel .battle-controls {
     position: relative;
     top: auto;
@@ -552,6 +588,17 @@ body {
   }
 
   .ps-battle-panel .switchmenu .switchbutton {
-    width: calc(33.3% - 6px);
+    width: calc(50% - 6px);
   }
+}
+
+/* Connection, refusal and "opponent away" messages above the battle buttons */
+.battle-status {
+  margin: 4px 8px;
+  padding: 6px 10px;
+  border: 1px solid #c9a227;
+  border-radius: 6px;
+  background: #fff6d6;
+  color: #4a3a00;
+  font-size: 13px;
 }

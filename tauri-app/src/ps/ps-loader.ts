@@ -316,6 +316,13 @@ async function patchSageAndInsurgenceDexEntries(): Promise<void> {
     return count;
   };
 
+  // The Soulstones 2 versions of official abilities ("Shell Armor (SS2)").
+  const soulstones2 = await fetchOptionalJson(withPublicBase('data/battle-sync/generated/ability-versions.json'));
+  for (const id of (soulstones2?.abilities || []) as string[]) {
+    const official = battleAbilities[id];
+    if (official && ss2Abilities?.[id]) battleAbilities[`${id}ss2`] = { ...ss2Abilities[id], name: `${official.name} (SS2)` };
+  }
+
   // mergeEntries is first-wins (it never overwrites an existing key), so the
   // authoritative override packs must be merged before the fan-game packs.
   applied += mergeEntries(pokeathlonPokedex, battleDex, 'Pokeathlon dex', true);

@@ -36,6 +36,9 @@ interface PSBattleRequest {
   rqid?: number;
 }
 
+type SideId = 'p1' | 'p2' | 'p3' | 'p4';
+const sideIdAt = (index: number): SideId => `p${index + 1}` as SideId;
+
 interface PSBattlePanelProps {
   roomId: string;
   client?: PoketTRPGClient;
@@ -162,15 +165,15 @@ function getLocalTrainerSpriteId(client?: { getTrainerSprite?: () => string | nu
   }
 }
 
-function parseActiveSwitchLine(line: string): { side: 'p1' | 'p2'; slot: string; name: string; rawLine: string } | null {
+function parseActiveSwitchLine(line: string): { side: SideId; slot: string; name: string; rawLine: string } | null {
   if (!line.startsWith('|switch|') && !line.startsWith('|drag|') && !line.startsWith('|replace|')) {
     return null;
   }
   const parts = line.split('|');
   const ident = parts[2] || '';
-  const match = ident.match(/^(p1|p2)([a-z]?):\s*(.+)$/);
+  const match = ident.match(/^(p[1-4])([a-z]?):\s*(.+)$/);
   if (!match) return null;
-  return { side: match[1] as 'p1' | 'p2', slot: match[2] || 'a', name: match[3].trim(), rawLine: line };
+  return { side: match[1] as SideId, slot: match[2] || 'a', name: match[3].trim(), rawLine: line };
 }
 
 /**
@@ -224,6 +227,12 @@ function buildSlotMatrix(pokemon: any[] | undefined): SlotMatrix {
         benched.push({ pokemon: p, sideIndex: i, name });
       }
     }
+  }
+
+  // Revival Blessing asks for a fainted Pokemon, so those are the ones to offer.
+  if (pokemon?.some((p) => p?.active && p?.reviving)) {
+    // In doubles that can also be the partner lying next to it.
+    benched.splice(0, benched.length, ...fainted);
   }
 
   return {
@@ -446,7 +455,7 @@ function generateBattleProtocol(
 }
 
 // Generate PS request JSON for the prompt
-function generatePSRequest(prompt: any, state: any, side: 'p1' | 'p2'): any {
+function generatePSRequest(prompt: any, state: any, side: SideId): any {
   if (!prompt) return null;
   
   const playerIndex = side === 'p1' ? 0 : 1;
@@ -670,7 +679,6 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
   isReplay = false,
   replayProtocol,
 }) => {
-  void onClose;
   const battleFrameRef = useRef<HTMLDivElement>(null);
   const logFrameRef = useRef<HTMLDivElement>(null);
   const controlsContainerRef = useRef<HTMLDivElement>(null); // Ref for battle controls to bind tooltips
@@ -703,7 +711,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
   const lastActiveBySideRef = useRef<Record<string, string>>({});
   const lastActiveUpdateRef = useRef<number>(0);
   const hasReceivedProtocolRef = useRef(false);
-  const mySideRef = useRef<'p1' | 'p2' | null>(null); // Ref for mySide to use in callbacks
+  const mySideRef = useRef<SideId | null>(null); // Ref for mySide to use in callbacks
   const lastBattleStateRef = useRef<any | null>(null); // Track latest battle state for UI rendering
   const bossParticipantsRef = useRef<Record<string, { playerId: string; name: string; trainerSprite?: string; pokemonIds: string[] }[]> | null>(null);
   const splitTrainerRenderKeyRef = useRef<string>('');
@@ -753,9 +761,16 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
   const cancelledTurnsRef = useRef<Set<number>>(new Set());
   const [waitingForAnimations, setWaitingForAnimations] = useState(false);
   const [isSpectator, setIsSpectator] = useState(false);
-  const [spectatorView, setSpectatorView] = useState<'p1' | 'p2'>('p1');
+  // Connection and result messages
+  const [online, setOnline] = useState(() => !client || client.getStatus() === 'identified');
+  const [awayPlayers, setAwayPlayers] = useState<Record<string, string>>({});
+  const [waitingOn, setWaitingOn] = useState<string[]>([]);
+  const [canCancel, setCanCancel] = useState(true);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [result, setResult] = useState<string | null>(null);
+  const [spectatorView, setSpectatorView] = useState<SideId>('p1');
   const [spectatorTurn, setSpectatorTurn] = useState<number | null>(null); // null = live
-  const [mySide, setMySide] = useState<'p1' | 'p2' | null>(null);
+  const [mySide, setMySide] = useState<SideId | null>(null);
   const [currentTurn, setCurrentTurn] = useState<number>(0); // Track current turn for duplicate prevention
   const [currentRqid, setCurrentRqid] = useState<number | null>(null); // Track request ID
   const [moveBoosts, setMoveBoosts] = useState({ mega: false, z: false, max: false, tera: false });
@@ -794,6 +809,18 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
     lastBackdropUrlRef.current = url;
   }, []);
   
+  // Narrow screens: tell the stylesheet how much to shrink the 640px battle field.
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (panel.clientWidth) panel.style.setProperty('--battle-zoom', String(Math.min(1, panel.clientWidth / 642)));
+    });
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, []);
+
   // Keep mySideRef in sync with mySide state
   useEffect(() => {
     mySideRef.current = mySide;
@@ -1000,7 +1027,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
     setWaitingForAnimations(false);
   }, [forceAdvanceQueue]);
 
-  const applySpectatorView = useCallback((side: 'p1' | 'p2') => {
+  const applySpectatorView = useCallback((side: SideId) => {
     const battle = battleRef.current;
     if (!battle) return;
     if (typeof battle.setViewpoint === 'function') {
@@ -1173,6 +1200,12 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
           window.PS.prefs.mute = true;
           window.PS.prefs.musicvolume = 0;
           window.PS.prefs.effectvolume = 0;
+          // Changing the preference alone never reached the player, so it kept asking
+          // for sound files on a web address that does not exist.
+          if (window.BattleSound) {
+            window.BattleSound.muted = true;
+            window.BattleSound.getSound = () => undefined;
+          }
           PS_DEBUG && console.log('[PSBattlePanel] PS audio muted');
         }
         
@@ -1492,9 +1525,9 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
               PS_DEBUG && console.log('[PSBattlePanel] Processing queued battleStarted event');
               
               // Switch viewpoint if we're p2
-              if (event.ourSide === 'p2') {
-                battle.setViewpoint?.('p2');
-                setMySide('p2');
+              if (event.ourSide && event.ourSide !== 'p1') {
+                battle.setViewpoint?.(event.ourSide);
+                setMySide(event.ourSide);
               }
               
               // SKIP generating initial protocol from battleStarted event
@@ -1519,12 +1552,12 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
                   const player = event.state.players[i];
                   const isLocal = myPlayerId
                     ? player?.id === myPlayerId
-                    : (mySideRef.current ? (mySideRef.current === 'p1' ? i === 0 : i === 1) : i === 0);
+                    : (mySideRef.current ? (mySideRef.current === sideIdAt(i)) : i === 0);
                   const avatar = resolveTrainerSprite(
                     player.trainerSprite || player.avatar,
                     isLocal ? localTrainerSprite : undefined
                   );
-                  const side = i === 0 ? battle.p1 : battle.p2;
+                  const side = battle[sideIdAt(i)];
                   if (side && typeof side.setAvatar === 'function') {
                     side.setAvatar(avatar);
                   }
@@ -1567,7 +1600,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
           setIsSpectator(true);
         }
 
-        if (cachedPrompt && cachedPrompt.prompt) {
+        if (cachedPrompt && cachedPrompt.prompt && !(cachedPrompt.prompt as any).wait) {
           const prompt = cachedPrompt.prompt as any;
           const playerIdFromPrompt = cachedPrompt.playerId || prompt?.playerId;
           const playerIdx = cachedState?.players?.findIndex((p: any) => p.id === playerIdFromPrompt) ?? -1;
@@ -1649,9 +1682,9 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
           
           // Set my side from prompt
           if (playerIdx >= 0) {
-            setMySide(playerIdx === 0 ? 'p1' : 'p2');
-          } else if (sideData?.id === 'p1' || sideData?.id === 'p2') {
-            setMySide(sideData.id);
+            setMySide(sideIdAt(playerIdx));
+          } else if (/^p[1-4]$/.test(String((cachedPrompt as any).ourSide || sideData?.id))) {
+            setMySide(((cachedPrompt as any).ourSide || sideData.id) as SideId);
           }
           
           // Do not generate team preview protocol here; let server events drive the scene
@@ -1688,12 +1721,12 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
                 const player = cachedState.players[i];
                 const isLocal = myPlayerId
                   ? player?.id === myPlayerId
-                  : (mySideRef.current ? (mySideRef.current === 'p1' ? i === 0 : i === 1) : i === 0);
+                  : (mySideRef.current ? (mySideRef.current === sideIdAt(i)) : i === 0);
                 const avatar = resolveTrainerSprite(
                   player.trainerSprite || player.avatar,
                   isLocal ? localTrainerSprite : undefined
                 );
-                const side = i === 0 ? battle.p1 : battle.p2;
+                const side = battle[sideIdAt(i)];
                 if (side && typeof side.setAvatar === 'function') {
                   side.setAvatar(avatar);
                 }
@@ -1712,6 +1745,8 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
         
         PS_DEBUG && console.log('[PSBattlePanel] Setting loading to false');
         setLoading(false);
+        // The prompt may have arrived while the battle screen was still loading.
+        if (!isReplay) client?.requestBattleState(roomId);
         PS_DEBUG && console.log('[PSBattlePanel] Battle initialized:', roomId);
         
       } catch (err) {
@@ -1773,7 +1808,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
           case 'player':
             // |player|p1|PlayerName|avatar
             if (args[0] && args[1]) {
-              const side = args[0] as 'p1' | 'p2';
+              const side = args[0] as SideId;
               const name = args[1];
               if (name === myPlayerId || toID(name) === toID(myPlayerId)) {
                 setMySide(side);
@@ -1844,9 +1879,16 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
     if (!client || !roomId || isReplay) return;
     
     // Listen for battle updates (contains state changes AND protocol events)
-    const offUpdate = client.on('battleUpdate', (rawData) => {
-      const data = rawData as any;
+    const handleUpdate = (rawData: unknown) => {
+      let data = rawData as any;
       if (data.roomId !== roomId) return;
+      const numbered = data.result || data.update?.result;
+      if (typeof numbered?.logEnd === 'number') {
+        // The network layer already joined these lines onto the complete log. Reading
+        // from there means nothing is shown twice or skipped after a reconnect.
+        const log = client.getBattleState(roomId)?.log ?? [];
+        data = { ...data, result: { ...numbered, events: [], state: { ...numbered.state, log } } };
+      }
       PS_DEBUG && console.log('[PSBattlePanel] Battle update:', data);
       
       const battle = battleRef.current;
@@ -2134,7 +2176,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
       if (protocolLines.length > 0) {
         const activeUpdates = protocolLines
           .map(parseActiveSwitchLine)
-          .filter((v): v is { side: 'p1' | 'p2'; slot: string; name: string; rawLine: string } => !!v);
+          .filter((v): v is { side: SideId; slot: string; name: string; rawLine: string } => !!v);
         if (activeUpdates.length > 0) {
           for (const update of activeUpdates) {
             lastActiveBySideRef.current[`${update.side}${update.slot}`] = update.rawLine;
@@ -2298,7 +2340,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
                   setChoices(newChoices);
                   setChoicesVersion(v => v + 1);
                 }
-                setMySide(mySideId === 'p1' ? 'p1' : 'p2');
+                setMySide(mySideId as SideId);
               }
             }
           } else if (hasTeamPreviewEvent && startEventReceivedRef.current) {
@@ -2367,12 +2409,12 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
               const player = result.state.players[i];
               const isLocal = myPlayerId
                 ? player?.id === myPlayerId
-                : (mySideRef.current ? (mySideRef.current === 'p1' ? i === 0 : i === 1) : i === 0);
+                : (mySideRef.current ? (mySideRef.current === sideIdAt(i)) : i === 0);
               const avatar = resolveTrainerSprite(
                 player.trainerSprite || player.avatar,
                 isLocal ? localTrainerSprite : undefined
               );
-              const side = i === 0 ? battle.p1 : battle.p2;
+              const side = battle[sideIdAt(i)];
               if (side && typeof side.setAvatar === 'function') {
                 side.setAvatar(avatar);
                 PS_DEBUG && console.log(`[PSBattlePanel] Set avatar for p${i + 1}:`, avatar);
@@ -2414,7 +2456,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
                 const statePlayers = Array.isArray(result?.state?.players) ? result.state.players : [];
                 const myStatePlayer = myPlayerId
                   ? statePlayers.find((player: any) => player?.id === myPlayerId || player?.name === myPlayerId)
-                  : statePlayers[mySideLocal === 'p1' ? 0 : 1];
+                  : statePlayers[Number(mySideLocal[1]) - 1];
                 const stateTeam = Array.isArray(myStatePlayer?.team) ? myStatePlayer.team : [];
                 const stateActivePokemon =
                   stateTeam.find((pokemon: any, idx: number) => {
@@ -2576,7 +2618,8 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
           console.warn('[PSBattlePanel] Error feeding log:', e);
         }
       }
-    });
+    };
+    const offUpdate = client.on('battleUpdate', handleUpdate);
     
     // Listen for battle start (skip in replay mode)
     if (isReplay) return () => { offUpdate(); };
@@ -2595,13 +2638,13 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
       }
       
       // Determine which side we are first
-      let ourSide: 'p1' | 'p2' = 'p1';
+      let ourSide: SideId = 'p1';
       if (myPlayerId && state?.players) {
         const playerIndex = state.players.findIndex((p: any) => 
           p.id === myPlayerId || p.name === myPlayerId
         );
         if (playerIndex >= 0) {
-          ourSide = playerIndex === 0 ? 'p1' : 'p2';
+          ourSide = sideIdAt(playerIndex);
           setMySide(ourSide);
         }
       }
@@ -2617,15 +2660,19 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
       }
       
       // Switch viewpoint if we're p2
-      if (ourSide === 'p2' && battle) {
-        PS_DEBUG && console.log('[PSBattlePanel] Switching viewpoint for p2');
-        battle.setViewpoint?.('p2');
+      if (ourSide !== 'p1' && battle) {
+        battle.setViewpoint?.(ourSide);
       }
       
       // Mark that battle has started
       battleStartedRef.current = true;
       diagLogProtocol('battleStarted', `Marked battleStartedRef=true, battle.turn=${battle.turn}`);
       
+      // After a reconnect the server sends the complete log: show whatever we missed,
+      // before the new choices arrive.
+      if (data.resync && Array.isArray(state?.log) && state.log.length > lastLogLengthRef.current) {
+        handleUpdate({ roomId, result: { state, events: [] } });
+      }
       // Do not generate fallback start protocol; rely on battleUpdate events/log to avoid duplicate Turn 1.
     });
     
@@ -2676,6 +2723,8 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
       // Convert prompt to PS request format
       const prompt = data.prompt as any;
       const isWaitOnlyPrompt = !!prompt?.wait && !prompt?.requestType && !prompt?.forceSwitch && !prompt?.teamPreview;
+      if (Array.isArray(data.waitingOn)) setWaitingOn(data.waitingOn.map((p: any) => (p.online ? p.name : `${p.name} (offline)`)));
+      setCanCancel(data.answered !== false);
       if (isWaitOnlyPrompt) {
         PS_DEBUG && console.log('[PSBattlePanel] Wait-only prompt received - keeping last request and waiting');
         diagLogProtocol('promptAction', 'WAIT-ONLY prompt - preserving last request');
@@ -2707,7 +2756,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
       const playerFromState = playerIndex >= 0 ? data.state?.players?.[playerIndex] : null;
       const sideName = prompt?.side?.name || playerFromState?.name || '';
       // Use server-provided ourSide (boss/team modes) when player isn't in state.players
-      const ourSide = playerIndex >= 0 ? (playerIndex === 0 ? 'p1' : 'p2') : (data.ourSide as 'p1' | 'p2' | null) || null;
+      const ourSide = playerIndex >= 0 ? sideIdAt(playerIndex) : (data.ourSide as SideId | null) || null;
       // Receiving a real prompt for our playerId means we are NOT a spectator
       if (playerId && myPlayerId && playerId === myPlayerId && !prompt?.wait) {
         setIsSpectator(false);
@@ -2763,7 +2812,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
            // First match by slot index so duplicate species in different slots remain properly aligned
            if (battle.myPokemon[idx]) {
              const byIdx = battle.myPokemon[idx];
-             if (byIdx.name === poke.name || byIdx.species === poke.species || !byIdx.name) {
+             if (byIdx.ident ? byIdx.ident === poke.ident : byIdx.name === poke.name) {
                clientPoke = byIdx;
              }
            }
@@ -2786,11 +2835,13 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
           PS_DEBUG && console.log('[PSBattlePanel] Marking pokemon as active:', poke.name || poke.id, 'at index', idx);
         }
         
-        // Prioritize Client Battle state for volatile data (HP, Status)
-        // This fixes the "switch button not updating" and "tooltip ranges" issues
-        const currentHP = clientPoke ? clientPoke.hp : (poke.hp ?? statePoke?.currentHP ?? 100);
-        const maxHP = clientPoke ? clientPoke.maxhp : (poke.maxhp ?? statePoke?.maxHP ?? baseStats?.hp ?? 100);
-        const status = clientPoke ? clientPoke.status : (poke.status || statePoke?.status || '');
+        // The prompt's own condition ("120/145 brn", "0 fnt") is exact. The app's older copy
+        // of the team is in a different order after a switch, so reading HP from it by
+        // position made healthy Pokemon look fainted and hid their moves.
+        const parsed = /^(\d+)(?:\/(\d+))?(?:\s+(\w+))?/.exec(poke.condition || '');
+        const currentHP = parsed ? Number(parsed[1]) : clientPoke ? clientPoke.hp : (poke.hp ?? statePoke?.currentHP ?? 100);
+        const maxHP = Number(parsed?.[2]) || statePoke?.maxHP || clientPoke?.maxhp || poke.maxhp || baseStats?.hp || 100;
+        const status = parsed ? (parsed[3] && parsed[3] !== 'fnt' ? parsed[3] : '') : clientPoke ? clientPoke.status : (poke.status || statePoke?.status || '');
         
         // Extract name from ident if not directly available
         const identName = poke?.ident?.split(': ')[1];
@@ -2814,7 +2865,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
           level,
           hp: currentHP,
           maxhp: maxHP,
-          fainted: (poke.fainted && !clientPoke) || currentHP <= 0, // Trust client HP
+          fainted: currentHP <= 0,
           status: status,
         };
       });
@@ -2990,7 +3041,8 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
         activeCount: prompt?.previewActiveCount ?? prompt?.state?.previewActiveCount ?? prompt?.state?.rules?.activeCount,
         gameType: prompt?.state?.gameType,
         rqid: prompt?.rqid,
-      };
+        bossSlot: prompt?.bossSlot,
+      } as PSBattleRequest;
       // In doubles, nullify active entries for fainted/empty slots so BattleChoiceBuilder auto-passes them
       if (psRequest.requestType === 'move' && Array.isArray(psRequest.active) && psRequest.active.length > 1) {
         const sidePokemon = psRequest.side?.pokemon || [];
@@ -3144,9 +3196,8 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
         setMySide(ourSide);
         
         // Switch viewpoint if we're p2
-        if (ourSide === 'p2' && currentBattle && !currentBattle.viewpointSwitched) {
-          PS_DEBUG && console.log('[PSBattlePanel] Switching viewpoint for p2 from prompt');
-          currentBattle.setViewpoint?.('p2');
+        if (currentBattle && currentBattle.mySide?.sideid !== ourSide) {
+          currentBattle.setViewpoint?.(ourSide);
         }
       }
 
@@ -3247,7 +3298,8 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
             const condition = p?.condition || '';
             const isFainted = p?.fainted || condition.includes('fnt') || /^0\b/.test(condition);
             const isActive = !!p?.active;
-            return !isFainted && !isActive;
+            const reviving = sidePokemon.some((q: any) => q?.active && q?.reviving);
+            return reviving ? isFainted : !isActive && !isFainted;
           });
 
           if (hasHealthyBench) {
@@ -3330,10 +3382,40 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
     // Listen for battle end
     const offEnd = client.on('battleEnd', (data) => {
       if (data.roomId !== roomId) return;
-      const winner = data.payload?.result?.winner || data.payload?.winner || 'Unknown';
+      const winner = data.payload?.winnerName || data.payload?.result?.winner || data.payload?.winner || 'Unknown';
+      setResult(data.payload?.tie ? 'The battle ended in a tie.' : `${winner} won the battle!`);
+      setWaitingForOpponent(false);
+      setRequest(null);
+      setChoices(null);
       if (onBattleEnd) {
         onBattleEnd(winner);
       }
+    });
+
+    const offStatus = client.on('status', (status) => setOnline(status === 'identified'));
+    const offAway = client.on('playerConnection', (p) => {
+      if (p.roomId !== roomId || p.playerId === myPlayerId) return;
+      setAwayPlayers((prev) => {
+        const next = { ...prev };
+        if (p.online) delete next[p.playerId];
+        else next[p.playerId] = p.name;
+        return next;
+      });
+    });
+    const offRejected = client.on('actionRejected', (p) => {
+      if (p.roomId !== roomId) return;
+      // Let go of the refused choice, or the screen stays on "Waiting for opponent".
+      lastSentChoiceRef.current = null;
+      lastActionTurnRef.current = 0;
+      pendingSlotChoicesRef.current = [];
+      setWaitingForOpponent(false);
+      setNotice(p.message);
+    });
+    const offNotice = client.on('battleNotice', (p) => {
+      if (p.roomId !== roomId) return;
+      lastSentChoiceRef.current = null;
+      setWaitingForOpponent(false);
+      setNotice(p.message);
     });
 
     // Safety net: if phase changes to "normal" but no promptAction arrives within 5s,
@@ -3369,6 +3451,10 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
       offEnd();
       offPhase();
       offPromptSafety();
+      offStatus();
+      offAway();
+      offRejected();
+      offNotice();
       if (promptSafetyTimer) clearTimeout(promptSafetyTimer);
     };
   }, [client, roomId, myPlayerId, onBattleEnd, isReplay]);
@@ -3717,7 +3803,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
         const participants = bossParticipantsRef.current;
         if (participants && battleFrameRef.current) {
           // Figure out which side is the merged side and which trainer bar it maps to
-          const mergedSide = Object.keys(participants)[0] as 'p1' | 'p2' | undefined;
+          const mergedSide = Object.keys(participants)[0] as SideId | undefined;
           if (mergedSide) {
             const isMergedNear = mySideId === mergedSide;
             const trainerSelector = isMergedNear ? '.trainer-near' : '.trainer-far';
@@ -4233,8 +4319,9 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
     const alreadyMega = /\bmega\b/i.test(activeSpeciesLabel);
     const megaAvailability = request.active[choiceIndex].canMegaEvo ?? request.active[choiceIndex].canMega ?? activePokemon?.canMegaEvo;
     const canMega = !alreadyMega && (
-      (Array.isArray(megaAvailability) ? megaAvailability.length > 0 : !!megaAvailability) ||
-      (!!activePokemon?.item && /(ite|redorb|blueorb)/i.test(activePokemon.item))
+      // Only what the server allows. Guessing from the item name offered Mega Evolution
+      // for things like Eviolite.
+      Array.isArray(megaAvailability) ? megaAvailability.length > 0 : !!megaAvailability
     );
     const zMoveAvailability = request.active[choiceIndex].canZMove;
     const canZMove = Array.isArray(zMoveAvailability) ? zMoveAvailability.length > 0 : !!zMoveAvailability;
@@ -4465,8 +4552,25 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
     
     const targets: { label: string; loc: number; isFoe: boolean; fainted: boolean }[] = [];
     
-    // Add opponent targets (positive locations)
-    if (oppSideObj?.active) {
+    const isFreeForAll = battle.gameType === 'freeforall';
+    if (isFreeForAll && mySideObj) {
+      // Showdown's numbering here: 1 and 2 are the two sides across, -1 and -2 the
+      // two on your half (one of those is you).
+      const n = Number(String(mySideObj.sideid).slice(1)) - 1;
+      const across = (n + 1) % 2;
+      const own = n % 2;
+      for (const [loc, index] of [[1, across], [2, across + 2], [-1, own], [-2, own + 2]]) {
+        const side = battle.sides[index];
+        if (!side || index === n) continue;
+        const mon = side.active?.[0];
+        targets.push({
+          label: `${mon?.speciesForme || mon?.name || 'Empty'} (${side.name})`,
+          loc,
+          isFoe: true,
+          fainted: !mon || mon.fainted || mon.hp <= 0,
+        });
+      }
+    } else if (oppSideObj?.active) {
       for (let i = 0; i < oppSideObj.active.length; i++) {
         const mon = oppSideObj.active[i];
         const name = mon?.speciesForme || mon?.species || mon?.name || `Foe slot ${i + 1}`;
@@ -4480,7 +4584,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
     }
     
     // Add ally targets (negative locations, for moves that can target allies)
-    if (mySideObj?.active) {
+    if (!isFreeForAll && mySideObj?.active) {
       for (let i = 0; i < mySideObj.active.length; i++) {
         const mon = mySideObj.active[i];
         if (!mon) continue;
@@ -4931,7 +5035,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
   // If we return different structures based on loading/error, the refs become invalid.
   
   return (
-    <div className="ps-battle-panel">
+    <div className="ps-battle-panel" ref={panelRef}>
       {/* Error overlay */}
       {error && (
         <div className="ps-battle-error-overlay">
@@ -4967,7 +5071,9 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
         {/* Battle log - PS will create inner content via BattleLog constructor */}
         <div className="battle-log hasuserlist" ref={logFrameRef} role="log" aria-label="Chat log" />
 
-        <div className="battle-log-add">Connecting...</div>
+        <div className="battle-log-add">
+          {isReplay ? 'Replay' : result ? 'Battle finished' : online ? (isSpectator ? 'Watching live' : 'Connected') : 'Reconnecting...'}
+        </div>
 
         {/* Controls - only shown when not loading, no error, and not in replay mode */}
         {!loading && !error && !isReplay && (
@@ -5013,30 +5119,47 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
                 </div>
               </div>
             )}
+            {!online && <div className="battle-status" role="status">Connection lost. Reconnecting… your battle is kept.</div>}
+            {online && Object.values(awayPlayers).length > 0 && !result && (
+              <div className="battle-status" role="status">{Object.values(awayPlayers).join(', ')} lost connection. Their place is kept.</div>
+            )}
+            {notice && (
+              <div className="battle-status" role="alert">
+                {notice} <button className="button" onClick={() => setNotice(null)}>OK</button>
+              </div>
+            )}
+            {result && (
+              <div className="controls">
+                <div className="whatdo"><strong>{result}</strong></div>
+                {onClose && <div className="switchcontrols"><button className="button" onClick={onClose}>Close battle</button></div>}
+              </div>
+            )}
             {/* Show appropriate controls based on request type */}
             {request?.teamPreview && !waitingForOpponent && !waitingForAnimations && renderTeamPreview}
 
             {/* Force-switch takes priority over animations - player needs to act immediately */}
-            {(request?.forceSwitch || request?.requestType === 'switch') && !request?.teamPreview && (
+            {(request?.forceSwitch || request?.requestType === 'switch') && !request?.teamPreview && !waitingForOpponent && (
               <>
                 <div className="whatdo">
                   {(request?.forceSwitch?.filter(Boolean)?.length ?? 0) > 1
                     ? `Choose replacement ${(choices?.index?.() ?? 0) + 1} of ${request?.forceSwitch?.filter(Boolean)?.length}:`
-                    : 'Choose a Pokemon to send out:'}
+                    : (request?.side?.pokemon?.some((p: any) => p?.active && p?.reviving) ? 'Choose a Pokemon to revive:' : 'Choose a Pokemon to send out:')}
                 </div>
                 {renderSwitchButtons}
               </>
             )}
 
-            {waitingForOpponent && !request?.forceSwitch && request?.requestType !== 'switch' && (
+            {waitingForOpponent && !result && (
               <div className="controls">
                 <div className="whatdo">
-                  <em>Waiting for opponent...{waitingForAnimations ? ' (animations playing)' : ''}</em>
+                  <em>Waiting for {waitingOn.length ? waitingOn.join(', ') : 'opponent'}...{waitingForAnimations ? ' (animations playing)' : ''}</em>
                 </div>
                 <div className="switchcontrols">
-                  <button className="button" onClick={cancelWaiting}>
-                    <i className="fa fa-chevron-left" aria-hidden="true" /> Cancel / Change Move
-                  </button>
+                  {canCancel && !isSpectator && (
+                    <button className="button" onClick={cancelWaiting}>
+                      <i className="fa fa-chevron-left" aria-hidden="true" /> Cancel / Change Move
+                    </button>
+                  )}
                   {waitingForAnimations && !isSpectator && (
                     <button className="button" onClick={handleSkipAnimations}>
                       Skip animations
@@ -5085,7 +5208,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
               </>
             )}
             
-            {waitingForAnimations && !request?.forceSwitch && request?.requestType !== 'switch' && request?.requestType !== 'move' && (
+            {waitingForAnimations && !result && !waitingForOpponent && !request?.forceSwitch && request?.requestType !== 'switch' && request?.requestType !== 'move' && (
               <div className="controls">
                 <div className="whatdo">
                   <em>Waiting for animations...</em>
@@ -5098,7 +5221,7 @@ export const PSBattlePanel: React.FC<PSBattlePanelProps> = ({
               </div>
             )}
             
-            {!request && !waitingForOpponent && (
+            {!request && !waitingForOpponent && !result && !isSpectator && (
               <div className="waiting">Waiting for battle to start...</div>
             )}
           </div>

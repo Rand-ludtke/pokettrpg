@@ -843,6 +843,31 @@ let gShowdownDexPromise: Promise<{
   sourceTags?: Record<string, string[]>;
 }> | null = null;
 
+/**
+ * Battles look Pokemon and moves up by name. Two entries with one name meant the
+ * battle could load the wrong one (or, for Nidoran, neither).
+ */
+function giveUniqueNames(dex: DexIndex, moves: MoveIndex) {
+  const rename: Record<string, string> = {
+    meganiummegaza: 'Meganium-Mega-ZA',
+    feraligatrmegaza: 'Feraligatr-Mega-ZA',
+    froslassmegaza: 'Froslass-Mega-ZA',
+    flygonmegaza: 'Flygon-Mega-ZA',
+    wurmple2ss2: 'Wurmple 2 (SS2)',
+    manaphy2ss2: 'Manaphy 2 (SS2)',
+    nidoranfess2: 'Nidoran-Fe (SS2)',
+    nidoranmass2: 'Nidoran-Ma (SS2)',
+  };
+  for (const [key, name] of Object.entries(rename)) {
+    if (dex[key]) dex[key] = { ...dex[key], name };
+  }
+  for (const [key, move] of Object.entries(moves)) {
+    if (key !== 'hiddenpower' && key.startsWith('hiddenpower') && move?.name === 'Hidden Power') {
+      moves[key] = { ...move, name: `Hidden Power ${move.type}` };
+    }
+  }
+}
+
 async function fetchJsonFromBaseCandidates<T>(relativePath: string, bases: string[]): Promise<T | null> {
   for (const base of bases) {
     const url = `${base}/${relativePath}`;
@@ -875,6 +900,26 @@ export async function loadShowdownDataJson<T = any>(
     throw new Error(`Unable to load showdown data: ${relativePath}`);
   }
   return (options?.defaultValue ?? ({} as T));
+}
+
+let gSoulstonesAbilities = new Map<string, string>();
+let gSoulstonesSpecies = new Set<string>();
+
+/**
+ * The version of an ability a Pokemon has, by the game it comes from: Soulstones 2 Pokemon
+ * have "<Ability> (SS2)" where that game changed it, all others the official one.
+ * The battle server decides the same way (abilityForOrigin in sync-ps-engine.js).
+ */
+export function abilityForOrigin(species: string | undefined, ability: string): string {
+  if (!gSoulstonesSpecies.has(normalizeName(species || ''))) return ability;
+  return gSoulstonesAbilities.get(normalizeName(ability)) ?? ability;
+}
+
+/** Pokemon saved before the split still carry the plain name. Returns the same object if nothing changes. */
+export function withAbilityForOrigin<T extends { species?: string; name: string; ability?: string }>(mon: T): T {
+  if (!mon.ability) return mon;
+  const ability = abilityForOrigin(mon.species || mon.name, mon.ability);
+  return ability === mon.ability ? mon : { ...mon, ability };
 }
 
 export async function loadShowdownDex(options?: { base?: string }) {
@@ -959,6 +1004,9 @@ export async function loadShowdownDex(options?: { base?: string }) {
     fetchOptionalJson(withPublicBase('data/custom-overrides/generated/moves.extra-pokemon.json')),
     fetchOptionalJson(withPublicBase('data/custom-overrides/generated/items.extra-pokemon.json')),
   ]);
+  const battleMoveFacts = await fetchOptionalJson(withPublicBase('data/battle-sync/generated/app-move-facts.json'));
+  // Soulstones 2 Pokemon, and the official abilities that game changed (written by scripts/sync-battle-dex.mjs).
+  const soulstones2 = await fetchOptionalJson(withPublicBase('data/battle-sync/generated/ability-versions.json'));
 
   // ── Pokeathlon DLC – load Soulstone CAP data ────────────────────────
   // Loaded from a pre-bundled static snapshot (public/data/pokeathlon/generated/pokedex.pokeathlon.json)
@@ -1113,7 +1161,7 @@ export async function loadShowdownDex(options?: { base?: string }) {
     const d = String(a?.desc || a?.shortDesc || '').trim().toLowerCase();
     if (!d) return true;
     if (isSagePlaceholderText(d)) return true;
-    return /^(.+?) ability\.$/.test(d);
+    return /^[^.]{1,40} ability\.$/.test(d); // short: real texts can end in "the Intimidate Ability." too
   };
   const stripPlaceholderAbilityOverrides = (pack: any, base: AbilityIndex): AbilityIndex => {
     const out: AbilityIndex = {};
@@ -1121,6 +1169,25 @@ export async function loadShowdownDex(options?: { base?: string }) {
       const baseEntry = base[normalizeName(k)];
       if (baseEntry && !isPlaceholderAbilityText(baseEntry) && isPlaceholderAbilityText(v)) continue;
       out[k] = v as AbilityEntry;
+    }
+    return out;
+  };
+
+  // Soulstones 2 rewrote the text of over 200 official abilities, and that text used to show
+  // on every Pokemon. Official abilities keep the official text; the ones that really work
+  // differently in Soulstones become "<Ability> (SS2)", which only its own Pokemon have.
+  gSoulstonesAbilities = new Map();
+  const soulstones2Abilities = (pack: any, base: AbilityIndex): AbilityIndex => {
+    const out: AbilityIndex = {};
+    const changed = new Set<string>((soulstones2 as any)?.abilities || []);
+    for (const [k, v] of Object.entries((pack || {}) as AbilityIndex)) {
+      const key = normalizeName(k);
+      const official = base[key];
+      if (!official || isPlaceholderAbilityText(official)) { out[k] = v; continue; }
+      if (!changed.has(key)) continue;
+      const name = `${official.name} (SS2)`;
+      out[`${key}ss2`] = { ...v, name };
+      gSoulstonesAbilities.set(key, name);
     }
     return out;
   };
@@ -1136,7 +1203,7 @@ export async function loadShowdownDex(options?: { base?: string }) {
     // Soulstones Part 1 abilities
     ...(stripPlaceholderAbilityOverrides(soulstonePart1Abilities, abilities as AbilityIndex) as AbilityIndex),
     // Soulstones 2 abilities (from PBS)
-    ...(stripPlaceholderAbilityOverrides(soulstonePS2Abilities, abilities as AbilityIndex) as AbilityIndex),
+    ...(soulstones2Abilities(soulstonePS2Abilities, abilities as AbilityIndex) as AbilityIndex),
   } as AbilityIndex;
   const mergedBaseItems = {
     ...(items as ItemIndex),
@@ -1216,6 +1283,15 @@ export async function loadShowdownDex(options?: { base?: string }) {
   const customMoves = getCustomMoves();
   const customAbilities = getCustomAbilities();
   const mergedDex = { ...mergedBaseDex, ...customDex } as DexIndex;
+  gSoulstonesSpecies = new Set<string>((soulstones2 as any)?.species || []);
+  for (const key of gSoulstonesSpecies) {
+    const entry = mergedDex[key];
+    if (!entry?.abilities) continue;
+    mergedDex[key] = {
+      ...entry,
+      abilities: Object.fromEntries(Object.entries(entry.abilities).map(([slot, name]) => [slot, abilityForOrigin(key, name)])),
+    } as DexSpecies;
+  }
   addSourceTags(customDex as Record<string, any>, 'custom');
   // Built-in overlay tweaks
   try {
@@ -1292,6 +1368,21 @@ export async function loadShowdownDex(options?: { base?: string }) {
   const mergedAbilities = { ...mergedBaseAbilities, ...stripPlaceholderAbilityOverrides(customAbilities, mergedBaseAbilities) } as AbilityIndex;
 
   applyWylinRaltsLineFixes(mergedDex, mergedLs, mergedMoves, mergedAbilities, pokedex as DexIndex);
+  giveUniqueNames(mergedDex, mergedMoves);
+  // Move facts (target, priority, accuracy) that only the battle engine knows, written
+  // by scripts/sync-battle-dex.mjs. The fan-game packs leave them out.
+  for (const [key, facts] of Object.entries((battleMoveFacts || {}) as Record<string, Partial<MoveIndex[string]>>)) {
+    if (mergedMoves[key] && !(customMoves as MoveIndex)[key]) mergedMoves[key] = { ...mergedMoves[key], ...facts } as MoveIndex[string];
+  }
+  // A Mega Stone has to name the form it leads to. The packs name the base Pokemon.
+  for (const form of Object.values(mergedDex)) {
+    if (!form?.requiredItem || !form.baseSpecies || !form.name) continue;
+    const stone = mergedItems[normalizeName(form.requiredItem)] as any;
+    if (stone?.megaStone && normalizeName(String(stone.megaStone)) === normalizeName(form.baseSpecies)) {
+      stone.megaStone = form.name;
+      stone.megaEvolves = form.baseSpecies;
+    }
+  }
 
   fillMissingDescriptions(mergedMoves, (move) => {
     const category = String((move as any)?.category || 'Status');

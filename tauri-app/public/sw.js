@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pokettrpg-pwa-v9';
+const CACHE_NAME = 'pokettrpg-pwa-v10';
 const scope = self?.registration?.scope || '/';
 const base = scope.endsWith('/') ? scope : `${scope}/`;
 const CORE_ASSETS = [
@@ -91,6 +91,17 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // Dex data and scripts whose name never changes. These used to be served from the
+  // cache forever, so an updated dex on the server met an old dex in the app: wrong
+  // types, stats and missing moves. Ask the server first (cheap when unchanged) and
+  // fall back to the cache when offline or slow. Files in /assets/ have a new name
+  // for every version, so those stay cache-first.
+  const isAsset = url.pathname.startsWith(`${new URL(base, self.location.origin).pathname}assets/`);
+  if (!isAsset && /\.(json|js|css|md|csv|txt)$/.test(url.pathname)) {
+    event.respondWith(freshFirst(event.request));
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then(cached => {
       if (cached) return cached;
@@ -106,3 +117,17 @@ self.addEventListener('fetch', event => {
     })
   );
 });
+
+async function freshFirst(request) {
+  const cached = await caches.match(request);
+  const network = fetch(request, { cache: 'no-cache' }).then(response => {
+    if (response && response.ok) {
+      const clone = response.clone();
+      caches.open(CACHE_NAME).then(cache => cache.put(request, clone));
+    }
+    return response;
+  });
+  if (!cached) return network.catch(() => new Response('Offline', { status: 503, statusText: 'Service Unavailable' }));
+  const slow = new Promise(resolve => setTimeout(() => resolve(cached), 5000));
+  return Promise.race([network.then(r => (r.ok ? r : cached)).catch(() => cached), slow]);
+}

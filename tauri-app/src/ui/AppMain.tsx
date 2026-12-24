@@ -5,11 +5,12 @@ import { TeamView } from './TeamView.tsx';
 import { BattleTab } from './BattleTab.tsx';
 import { LobbyTab } from './LobbyTab';
 import { BattlePokemon } from '../types.ts';
-import { loadTeams, saveTeams, createTeam, cloneForTeam, getTeamMaxSize, isTeamFull } from '../data/adapter.ts';
+import { loadTeams, saveTeams, createTeam, cloneForTeam, getTeamMaxSize, isTeamFull, loadShowdownDex, withAbilityForOrigin } from '../data/adapter.ts';
 import { ImportExport } from './ImportExport';
 import { CustomsFileImporter } from './CustomsFileImporter';
 import { SimpleBattleTab } from './SimpleBattleTab';
 import { PSBattlePanel } from '../ps';
+import { hasUnfinishedBattle } from '../net/pokettrpgClient';
 import { CharacterSheet } from './CharacterSheet';
 import { BadgeCase } from './BadgeCase';
 import { FusionTab } from './FusionTab';
@@ -46,13 +47,14 @@ export function App() {
   const client = useMemo(() => getClient(), []);
 
   useEffect(() => {
+    // Worked out here, not inside a state updater: React runs those later, which left
+    // the tab without a name.
+    const titles = new Map<string, string>();
     const updateBattleTabTitle = (roomId: string, titleOrUpdater: string | ((prevTitle?: string) => string)) => {
-      let computed = '';
-      setMountedBattles(prev => {
-        const prevTitle = prev[roomId]?.title;
-        computed = typeof titleOrUpdater === 'function' ? titleOrUpdater(prevTitle) : titleOrUpdater;
-        return { ...prev, [roomId]: { id: roomId, title: computed } };
-      });
+      const computed = (typeof titleOrUpdater === 'function' ? titleOrUpdater(titles.get(roomId)) : titleOrUpdater) || `Battle ${roomId}`;
+      if (titles.get(roomId) === computed) return computed;
+      titles.set(roomId, computed);
+      setMountedBattles(prev => ({ ...prev, [roomId]: { id: roomId, title: computed } }));
       setExtraTabs(prev => {
         const idx = prev.findIndex(t => t.id === roomId);
         if (idx === -1) return [...prev, { kind: 'psbattle', id: roomId, title: computed }];
@@ -65,6 +67,7 @@ export function App() {
 
     const ensureBattleTab = (roomId: string, title: string) => {
       if (dismissedBattlesRef.current.has(roomId)) return;
+      titles.delete(roomId); // add the tab again if it was closed
       const computedTitle = updateBattleTabTitle(roomId, title);
       setTab({ kind: 'psbattle', id: roomId, title: computedTitle });
     };
@@ -79,7 +82,8 @@ export function App() {
         const id = (player.id || playerAny.userid || playerAny.userId || '').toLowerCase();
         if (id && myId && id === myId) return true;
         const uname = (player.username || player.name || playerAny.user?.username || playerAny.user?.name || '').toLowerCase();
-        return !!myName && uname === myName;
+        // Names are not unique ("Trainer" is the default): only trust them without an id.
+        return !id && !!myName && uname === myName;
       });
     };
 
@@ -96,14 +100,20 @@ export function App() {
       if (!state) return `Battle ${roomId}`;
       if (state?.players && Array.isArray(state.players)) {
         const names = state.players.map((p: any) => p?.name || p?.username).filter(Boolean);
-        if (names.length >= 2) return `${names[0]} vs ${names[1]}`;
+        if (names.length >= 2) return names.join(" vs ");
         if (names.length === 1) return `${names[0]} Battle`;
       }
       return state?.name || `Battle ${roomId}`;
     };
 
-    const offStart = client.on('battleStarted', ({ roomId, state }) => {
+    const opened = new Set<string>();
+    // The page was refreshed (or crashed) during a battle: go straight back to it.
+    if (hasUnfinishedBattle()) client.connect(localStorage.getItem('ttrpg.username') || 'Trainer');
+    const offStart = client.on('battleStarted', ({ roomId, state, resync }) => {
       const title = deriveTitle(state, roomId);
+      // A reconnect must not pull people away from the tab they are on.
+      if (resync && (opened.has(roomId) || dismissedBattlesRef.current.has(roomId))) return;
+      opened.add(roomId);
       dismissedBattlesRef.current.delete(roomId);
       ensureBattleTab(roomId, title);
     });
@@ -119,13 +129,13 @@ export function App() {
       ensureBattleTab(roomId, title);
     });
     const offUpdate = client.on('battleUpdate', ({ roomId, update }) => {
-      const title = deriveTitle(update?.state, roomId);
-      if (!title) return;
-      updateBattleTabTitle(roomId, title);
+      const state = (update as any)?.state ?? (update as any)?.result?.state;
+      if (!state || !titles.has(roomId) || dismissedBattlesRef.current.has(roomId)) return;
+      updateBattleTabTitle(roomId, deriveTitle(state, roomId));
     });
     const offEnd = client.on('battleEnd', ({ roomId, payload }) => {
-      const winner = payload?.result?.winner || payload?.winner;
-      if (!winner) return;
+      const winner = payload?.winnerName || payload?.result?.winner || payload?.winner;
+      if (!winner || dismissedBattlesRef.current.has(roomId)) return;
       updateBattleTabTitle(roomId, prevTitle => {
         const base = prevTitle || `Battle ${roomId}`;
         return `${base} • ${winner} wins`;
@@ -139,7 +149,16 @@ export function App() {
     const offIdentified = client.on('identified', () => {
       client.getRooms().forEach(ensureTabFromSummary);
     });
+    // "Join" or "Spectate" in the lobby reopens a battle whose tab was closed.
+    const openBattle = (event: Event) => {
+      const roomId = (event as CustomEvent<string>).detail;
+      dismissedBattlesRef.current.delete(roomId);
+      const room = client.getRooms().find(r => r.id === roomId);
+      ensureBattleTab(roomId, client.getBattleState(roomId) ? deriveTitle(client.getBattleState(roomId), roomId) : room?.name || `Battle ${roomId}`);
+    };
+    window.addEventListener('ttrpg:openBattle', openBattle);
     return () => {
+      window.removeEventListener('ttrpg:openBattle', openBattle);
       offStart();
       offTeamPreview();
       offSpectate();
@@ -248,6 +267,23 @@ export function App() {
     window.addEventListener('ttrpg-boxes-updated', onBoxesUpdated);
     return () => window.removeEventListener('ttrpg-boxes-updated', onBoxesUpdated);
   }, []);
+
+  // Give saved and imported Pokemon the ability version of the game they come from.
+  const [dexReady, setDexReady] = useState(false);
+  useEffect(() => { loadShowdownDex().then(() => setDexReady(true)).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!dexReady) return;
+    const stale = (p: BattlePokemon | null) => !!p && withAbilityForOrigin(p) !== p;
+    if (boxes.some(b => b.some(stale))) setBoxes(prev => prev.map(b => b.map(p => (p ? withAbilityForOrigin(p) : p))));
+    if (teams.teams.some(t => t.members.some(stale))) {
+      setTeams(prev => {
+        const next = { ...prev, teams: prev.teams.map(t => ({ ...t, members: t.members.map(withAbilityForOrigin) })) };
+        saveTeams(next.teams, next.activeId);
+        return next;
+      });
+    }
+    if (stale(selected)) setSelected(prev => (prev ? withAbilityForOrigin(prev) : prev));
+  }, [dexReady, boxes, teams, selected]);
 
   function currentBox(): Array<BattlePokemon | null> { return boxes[boxIndex] ?? []; }
   function setCurrentBox(next: Array<BattlePokemon | null>) {

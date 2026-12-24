@@ -188,26 +188,6 @@ const customAbilityPatches = {
         },
     },
 
-    // ── Wind Rider (game config): absorb Flying-type moves ──
-    // Instead of the canonical wind-flag Attack boost, this game's Wind Rider
-    // absorbs Flying-type attacks: the user is immune and heals 1/4 of its
-    // max HP (mirrors Volt Absorb / Motor Drive semantics).
-    windrider: {
-        name: "Wind Rider",
-        shortDesc: "Absorbs Flying moves: heals 1/4 max HP instead.",
-        desc: "If this Pokemon is targeted by a Flying-type move, it is immune to the move and heals 1/4 of its maximum HP instead.",
-        flags: { breakable: 1 },
-        rating: 3,
-        onTryHit(target, source, move) {
-            if (target !== source && move.type === 'Flying') {
-                if (!this.heal(target.baseMaxhp / 4)) {
-                    this.add('-immune', target, '[from] ability: Wind Rider');
-                }
-                return null;
-            }
-        },
-    },
-
 	// ── Spectrum (Pokemon Sage, Royjibiv) ──
 	// Changes this Pokemon's PRIMARY type to match the colour of the opposing
 	// Pokemon it is facing (CAPX/Sage colour chart below). Re-evaluated on its
@@ -277,6 +257,7 @@ const SPECTRUM_COLOR_TYPES = {
 // customAbilityPatches so the loop in the injection block registers them into
 // Dex.data.Abilities; its volatile conditions are registered into
 // Dex.data.Conditions alongside.
+const soulstones = require("./data/soulstones-abilities");
 const { patches: ss2AbilityPatches, conditions: ss2AbilityConditions } = require("./data/ss2-ability-handlers");
 Object.assign(customAbilityPatches, ss2AbilityPatches);
 
@@ -1042,6 +1023,17 @@ const warnedUnknownMoves = new Set();
     }
     Object.assign(Dex.data.Items, customDex.items || {});
 
+    // Before the app dex: its Soulstones Pokemon name these abilities.
+    console.log(`[SyncPSEngine] Added ${soulstones.install(Dex, require("pokemon-showdown/dist/sim/pokemon").Pokemon)} Soulstones 2 versions of official abilities`);
+    applyAppDex(Dex);
+    const fangame = require("./data/fangame-handlers");
+    console.log(`[SyncPSEngine] Gave ${fangame.install(Dex)} fan-game abilities their battle effect`);
+    // Same objects in the tables that every battle lays over its dex.
+    for (const id of Object.keys(fangame.moves)) {
+        if (normalizedCustomMoves[id]) normalizedCustomMoves[id] = Dex.data.Moves[id];
+        if (normalizedCustomDexMoves[id]) normalizedCustomDexMoves[id] = Dex.data.Moves[id];
+    }
+
     // ── Deep Cold Shard (custom held item) ──
     // Holder's Ice-type attacks have their Base Power raised by a flat +20.
     // Attached after the items assign above so the payload entry exists.
@@ -1096,7 +1088,92 @@ const warnedUnknownMoves = new Set();
     } catch (err) {
         console.warn("[SyncPSEngine] Failed to register gen9triplescustomgame:", err?.message || err);
     }
+    // Free-for-all needs its own 4-sided format: without it Showdown silently fell
+    // back to a 2-player game and players 3 and 4 never took part.
+    try {
+        if (Dex.data.Rulesets && !Dex.data.Rulesets["gen9freeforallcustomgame"]) {
+            Dex.data.Rulesets["gen9freeforallcustomgame"] = {
+                effectType: "Format",
+                name: "[Gen 9] Free-For-All Custom Game",
+                mod: "gen9",
+                gameType: "freeforall",
+                searchShow: false,
+                debug: true,
+                ruleset: ["Team Preview", "Cancel Mod", "Max Team Size = 24", "Max Move Count = 24", "Max Level = 9999", "Default Level = 100"],
+            };
+            if (Dex.formats?.rulesetCache) Dex.formats.rulesetCache = new Map();
+            if (Dex.formats?.formatsListCache) Dex.formats.formatsListCache = null;
+            console.log("[SyncPSEngine] Registered custom format gen9freeforallcustomgame");
+        }
+    } catch (err) {
+        console.warn("[SyncPSEngine] Failed to register gen9freeforallcustomgame:", err?.message || err);
+    }
 })();
+
+/**
+ * Which version of an ability a Pokemon has depends on the game it comes from: Soulstones 2
+ * Pokemon get "<Ability> (SS2)" where that game changed it. Teams saved before the split
+ * still say the plain name, so this is decided here for every team.
+ */
+const soulstones2Species = new Set([
+    path.resolve(__dirname, "../../tauri-app/public/data/battle-sync/generated/ability-versions.json"),
+    path.resolve(process.cwd(), "tauri-app/public/data/battle-sync/generated/ability-versions.json"),
+].map(loadJsonSafe).find(Boolean)?.species || []);
+function abilityForOrigin(speciesName, ability) {
+    const id = String(ability || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!soulstones.abilities[id] || !soulstones2Species.has(Dex.species.get(speciesName || "").id)) return ability || "";
+    return Dex.data.Abilities[id + soulstones.SUFFIX]?.name || ability;
+}
+/**
+ * Everything the app's dex shows that this engine did not know, or knew differently.
+ * Written by tauri-app/scripts/sync-battle-dex.mjs; run that after changing dex data.
+ */
+function applyAppDex(dex) {
+    const patch = [
+        path.resolve(__dirname, "../../tauri-app/public/data/battle-sync/generated/engine-dex.json"),
+        path.resolve(process.cwd(), "tauri-app/public/data/battle-sync/generated/engine-dex.json"),
+    ].map(loadJsonSafe).find(Boolean);
+    if (!patch) {
+        console.warn("[SyncPSEngine] battle-sync/generated/engine-dex.json is missing: app and battle data may differ");
+        return;
+    }
+    registerDexEntries(dex, patch, true);
+    console.log(`[SyncPSEngine] Synced with the app dex (${["species", "moves", "items", "abilities"].map((k) => `${k}:${Object.keys(patch[k] || {}).length}`).join(" ")})`);
+}
+
+/** Add dex entries; with `overwrite` they are also laid over existing ones, keeping their battle effects. */
+function registerDexEntries(dex, payload, overwrite) {
+    const idOf = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const add = (table, entries, defaults) => {
+        for (const [rawId, entry] of Object.entries(entries || {})) {
+            const id = idOf(rawId);
+            if (!id || !entry || typeof entry !== "object" || (table[id] && !overwrite)) continue;
+            table[id] = { ...(table[id] || defaults(entry)), ...entry };
+            if (dex.data.Aliases) delete dex.data.Aliases[id];
+        }
+    };
+    add(dex.data.Pokedex, payload.species, () => ({ num: -1, isNonstandard: "Custom", weightkg: 50, abilities: { 0: "No Ability" } }));
+    for (const id of Object.keys(payload.species || {})) dex.data.FormatsData[idOf(id)] ??= { tier: "Illegal" };
+    add(dex.data.Moves, payload.moves, () => ({ num: 0, isNonstandard: "Custom", accuracy: true, basePower: 0, pp: 10, priority: 0, target: "normal", flags: { protect: 1, mirror: 1 }, secondary: null }));
+    // initializeBattle lays these two tables over every battle's dex: keep them in step.
+    for (const rawId of Object.keys(payload.moves || {})) {
+        const id = idOf(rawId);
+        if (moduleNormalizedMoves?.[id]) moduleNormalizedMoves[id] = dex.data.Moves[id];
+        if (moduleNormalizedCustomDexMoves?.[id]) moduleNormalizedCustomDexMoves[id] = dex.data.Moves[id];
+    }
+    add(dex.data.Items, payload.items, () => ({ num: -1, isNonstandard: "Custom" }));
+    add(dex.data.Abilities, payload.abilities, () => ({ num: -1, isNonstandard: "Custom", flags: {}, rating: 1 }));
+    clearDexCaches(dex);
+}
+function clearDexCaches(dex) {
+    for (const [group, cache] of [["species", "speciesCache"], ["moves", "moveCache"], ["abilities", "abilityCache"], ["items", "itemCache"], ["types", "typeCache"]]) {
+        if (dex[group]?.[cache]) dex[group][cache] = new Map();
+    }
+}
+/** Custom entries uploaded while the server runs. They used to need a restart to work in battle. */
+function registerCustomDex(payload) {
+    registerDexEntries(Dex, payload || {}, false);
+}
 
 function canonicalizeMoveId(value) {
     const moveId = String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -1130,11 +1207,17 @@ class SyncPSEngine {
         const playerFormat = options?.rules?.playerFormat;
         if (playerFormat === '2v1' || playerFormat === '2v2-teams') {
             this.format = 'gen9doublescustomgame';
-        } else if (playerFormat === '3v1' || playerFormat === '3v3-teams') {
+        } else if (playerFormat === '3v1' || playerFormat === '5v1' || playerFormat === '3v3-teams') {
             this.format = 'gen9triplescustomgame';
         } else if (playerFormat === '4ffa') {
             this.format = 'gen9freeforallcustomgame';
         }
+        // Clauses that act during the battle. (Team clauses are checked by the server
+        // when a team is submitted.)
+        const clauses = [].concat(options?.rules?.clauses || []).map((c) => String(c).toLowerCase());
+        const inBattle = [["sleep", "Sleep Clause Mod"], ["freeze", "Freeze Clause Mod"], ["endless", "Endless Battle Clause"]]
+            .filter(([id]) => clauses.includes(id)).map(([, name]) => name);
+        if (inBattle.length) this.format += `@@@${inBattle.join(",")}`;
     }
     /**
      * Initialize a battle with the given players.
@@ -1151,25 +1234,39 @@ class SyncPSEngine {
         const seed = options?.seed || this.options?.seed;
         const seedArray = Array.isArray(seed) ? seed : seed ? [seed, seed, seed, seed] : PRNG.generateSeed();
         // Map player IDs to sides
-        this.playerIdToSide.set(players[0].id, "p1");
-        this.playerIdToSide.set(players[1].id, "p2");
-        this.sideToPlayerId.set("p1", players[0].id);
-        this.sideToPlayerId.set("p2", players[1].id);
-        // Convert our teams to PS packed format
-        const p1Team = this.convertTeamToPacked(players[0].team);
-        const p2Team = this.convertTeamToPacked(players[1].team);
-        // Extract avatar/trainerSprite for PS protocol
-        // IMPORTANT: Default to 'acetrainer' not empty string - PS client calls rollTrainerSprites() if avatar is falsy
-        const p1Avatar = players[0].trainerSprite || players[0].avatar || "acetrainer";
-        const p2Avatar = players[1].trainerSprite || players[1].avatar || "acetrainer";
+        // Showdown reports the winner by NAME, and most people leave the default
+        // "Trainer", so give every side a name of its own (Trainer, Trainer (2), ...).
+        const sideOptions = {};
+        const usedNames = new Set();
+        const packedTeams = [];
+        players.forEach((player, idx) => {
+            const sideId = `p${idx + 1}`;
+            this.playerIdToSide.set(player.id, sideId);
+            this.sideToPlayerId.set(sideId, player.id);
+            const packed = this.convertTeamToPacked(player.team);
+            packedTeams.push(packed);
+            const baseName = String(player.name || `Player ${idx + 1}`).replace(/[|,\n\r]/g, " ").trim() || `Player ${idx + 1}`;
+            let name = baseName;
+            for (let n = 2; usedNames.has(name.toLowerCase()); n++) name = `${baseName} (${n})`;
+            usedNames.add(name.toLowerCase());
+            // IMPORTANT: Default to 'acetrainer' not empty string - PS client calls rollTrainerSprites() if avatar is falsy
+            sideOptions[sideId] = { name, avatar: player.trainerSprite || player.avatar || "acetrainer", team: packed };
+        });
         // Create the battle directly (synchronous)
         try {
             this.battle = new PSBattle({
                 formatid: this.format,
                 seed: seedArray,
-                p1: { name: players[0].name, avatar: p1Avatar, team: p1Team },
-                p2: { name: players[1].name, avatar: p2Avatar, team: p2Team },
+                ...sideOptions,
             });
+            // Two-target moves (Dragon Darts, Twin Gust) crash Showdown when one of the two
+            // drops out between aiming and hitting: treat them as aimed at the one left.
+            const { actions } = this.battle;
+            const hitLoop = actions.hitStepMoveHitLoop;
+            actions.hitStepMoveHitLoop = function (targets, pokemon, move) {
+                if (move.smartTarget && targets.length < 2) move.smartTarget = false;
+                return hitLoop.call(this, targets, pokemon, move);
+            };
             // Tag each Showdown Pokemon instance with its original team index and ID.
             // PS swaps side.pokemon elements when switches occur; these tags ensure
             // syncStateFromPS() never corrupts our mirrored player.team array.
@@ -1184,11 +1281,7 @@ class SyncPSEngine {
             }
         } catch (err) {
             console.error(`[SyncPSEngine] PSBattle constructor failed for format ${this.format}:`, err?.stack || err?.message || err);
-            console.error(`[SyncPSEngine] p1 team length=${players[0]?.team?.length} p2 team length=${players[1]?.team?.length}`);
-            try {
-                console.error(`[SyncPSEngine] p1 packed: ${p1Team?.slice(0, 500)}`);
-                console.error(`[SyncPSEngine] p2 packed: ${p2Team?.slice(0, 500)}`);
-            } catch {}
+            packedTeams.forEach((packed, idx) => console.error(`[SyncPSEngine] p${idx + 1} (${players[idx]?.team?.length} mons) packed: ${packed?.slice(0, 500)}`));
             throw err;
         }
         // Inject custom moves into the battle's format-specific Dex instance.
@@ -1222,6 +1315,7 @@ class SyncPSEngine {
             rngSeed: seedArray[0],
             players: players.map((p, idx) => ({
                 ...p,
+                name: sideOptions[`p${idx + 1}`].name,
                 team: p.team.map((mon) => ({ ...mon })),
             })),
             field: {
@@ -1254,44 +1348,15 @@ class SyncPSEngine {
         // Auto-complete Team Preview only when explicitly requested.
         // The server already manages team preview ordering and prompts.
         if (this.battle && options?.autoTeamPreview) {
-            const p1 = this.battle.p1;
-            const p2 = this.battle.p2;
-            // Use the actual PS side's pokemon count (max 6 per side in standard formats)
-            const p1TeamSize = p1?.pokemon?.length || this.state.players?.[0]?.team?.length || 6;
-            const p2TeamSize = p2?.pokemon?.length || this.state.players?.[1]?.team?.length || 6;
-            const buildTeamOrder = (size) => {
-                const capped = Math.min(size, 6); // PS max 6 per side
-                return `team ${Array.from({ length: capped }, (_v, i) => i + 1).join("")}`;
-            };
-            console.log(`[SyncPS autoTeamPreview] p1 request:`, JSON.stringify({ teamPreview: (p1?.request || p1?.activeRequest)?.teamPreview, rqid: (p1?.request || p1?.activeRequest)?.rqid }));
-            console.log(`[SyncPS autoTeamPreview] p2 request:`, JSON.stringify({ teamPreview: (p2?.request || p2?.activeRequest)?.teamPreview, rqid: (p2?.request || p2?.activeRequest)?.rqid }));
-            const p1Req = p1?.request || p1?.activeRequest;
-            const p2Req = p2?.request || p2?.activeRequest;
-            if (p1Req?.teamPreview) {
-                const order = buildTeamOrder(p1TeamSize);
-                console.log(`[SyncPS autoTeamPreview] p1 choosing: "${order}"`);
-                try {
-                    this.battle.choose("p1", order);
-                    console.log(`[SyncPS autoTeamPreview] p1 choose succeeded`);
-                } catch(e) {
-                    console.log(`[SyncPS autoTeamPreview] p1 choose failed:`, e.message);
+            for (const psSide of this.battle.sides) {
+                if (!psSide?.activeRequest?.teamPreview) continue;
+                // Commas, because "team 123..." can only name nine Pokemon.
+                const order = `team ${psSide.pokemon.map((_mon, i) => i + 1).join(",")}`;
+                if (!this.battle.choose(psSide.id, order)) {
+                    console.error(`[SyncPSEngine] team order "${order}" refused for ${psSide.id}: ${psSide.choice?.error}`);
+                    this.battle.choose(psSide.id, "default");
                 }
             }
-            if (p2Req?.teamPreview) {
-                const order = buildTeamOrder(p2TeamSize);
-                console.log(`[SyncPS autoTeamPreview] p2 choosing: "${order}"`);
-                try {
-                    this.battle.choose("p2", order);
-                    console.log(`[SyncPS autoTeamPreview] p2 choose succeeded`);
-                } catch(e) {
-                    console.log(`[SyncPS autoTeamPreview] p2 choose failed:`, e.message);
-                }
-            }
-            // Check state after choose
-            const p1After = p1?.request || p1?.activeRequest;
-            const p2After = p2?.request || p2?.activeRequest;
-            console.log(`[SyncPS autoTeamPreview] After choose - p1 still teamPreview?`, !!p1After?.teamPreview, `p2 still teamPreview?`, !!p2After?.teamPreview);
-            console.log(`[SyncPS autoTeamPreview] After choose - p1 active?`, !!p1After?.active, `p2 active?`, !!p2After?.active);
             // Re-sync state in case turn advanced
             this.syncStateFromPS();
         }
@@ -1301,7 +1366,7 @@ class SyncPSEngine {
         // applyStartingHP runs AFTER autoTeamPreview, which generates |switch| lines
         // with full HP. Patch the log so collectNewLogEntries captures correct values.
         if (this.battle && this.battle.log) {
-            for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+            for (let sideIdx = 0; sideIdx < this.battle.sides.length; sideIdx++) {
                 const psSide = this.battle.sides[sideIdx];
                 if (!psSide) continue;
                 const activePoke = psSide.active?.[0];
@@ -1338,12 +1403,14 @@ class SyncPSEngine {
         if (!speciesName) return;
         const id = speciesName.toLowerCase().replace(/[^a-z0-9]/g, '');
         const existing = Dex.species.get(speciesName);
-        if (existing && existing.exists) return; // already known
-        // Build base stats from the mon's stat block
-        const s = mon.stats || mon.baseStats || {};
+        // Fusions and homebrew are registered again each time: two different ones can share
+        // a name, and an edited one kept its old stats until the server restarted.
+        if (existing && existing.exists && !Dex.data.Pokedex[id]?.adHoc) return;
+        // Base stats, not the finished level-50 numbers, which made these far too strong.
+        const s = mon.baseStats || mon.stats || {};
         const baseStats = {
             hp: s.hp || 80, atk: s.atk || 80, def: s.def || 80,
-            spa: s.spa || 80, spd: s.spd || 80, spe: s.spe || 80,
+            spa: s.spa || s.spAtk || 80, spd: s.spd || s.spDef || 80, spe: s.spe || s.speed || 80,
         };
         const types = Array.isArray(mon.types) && mon.types.length > 0
             ? mon.types.map(t => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase())
@@ -1363,7 +1430,9 @@ class SyncPSEngine {
             baseStats,
             abilities: { '0': ability },
             weightkg: Number.isFinite(weight) && weight > 0 ? weight : 50,
+            adHoc: true,
         };
+        if (Dex.species.speciesCache) Dex.species.speciesCache.delete(id);
         console.log(`[SyncPSEngine] Registered custom species "${speciesName}" with PS Dex (weightkg ${Dex.data.Pokedex[id].weightkg})`);
     }
     /**
@@ -1386,7 +1455,14 @@ class SyncPSEngine {
                 const moveId = canonicalizeMoveId(rawMove);
                 if (moveId && !Dex.data.Moves[moveId] && !warnedUnknownMoves.has(moveId)) {
                     warnedUnknownMoves.add(moveId);
-                    console.warn(`[SyncPSEngine] Team references unknown move "${rawMove}" (id '${moveId}') — battle may resolve it via fuzzy matching or fail`);
+                    // A homebrew move that was never synced: use what the sheet says about it,
+                    // otherwise the Pokemon would enter battle without it.
+                    registerDexEntries(Dex, { moves: { [moveId]: {
+                        name: rawMove, type: Dex.types.get(m?.type || "").exists ? Dex.types.get(m.type).name : "Normal",
+                        category: ["Physical", "Special", "Status"].includes(m?.category) ? m.category : "Status",
+                        basePower: Number(m?.power) || 0, accuracy: typeof m?.accuracy === "number" ? m.accuracy : true,
+                    } } }, false);
+                    console.warn(`[SyncPSEngine] Move "${rawMove}" is not in the dex: added from the team sheet`);
                 }
             }
         }
@@ -1394,9 +1470,12 @@ class SyncPSEngine {
             name: mon.nickname || mon.name,
             species: mon.species || mon.name,
             item: mon.item || "",
-            ability: mon.ability || "",
+            ability: abilityForOrigin(mon.species || mon.name, mon.ability),
             moves: mon.moves.map((m) => {
                 const rawMove = typeof m === "string" ? m : (m?.name || m?.id || "");
+                // "Hidden Power Fire" has to stay Fire; plain "Hidden Power" goes by the IVs.
+                const exactId = String(rawMove).toLowerCase().replace(/[^a-z0-9]/g, "");
+                if (exactId.startsWith("hiddenpower") && Dex.data.Moves[exactId]) return exactId;
                 return canonicalizeMoveId(rawMove) || String(rawMove || "");
             }),
             nature: mon.nature || "Hardy",
@@ -1453,7 +1532,161 @@ class SyncPSEngine {
      */
     needsForceSwitch(playerId) {
         const req = this.getRequest(playerId);
-        return !!(req?.forceSwitch?.some((f) => f));
+        // Once this side has answered, Showdown keeps the old request around until the
+        // other side answers too. That leftover must not count as "still has to switch".
+        return !!(req?.forceSwitch?.some((f) => f)) && !this.isChoiceDone(playerId);
+    }
+    getPSSide(playerId) {
+        const id = this.playerIdToSide.get(playerId);
+        return (id && this.battle?.sides.find((s) => s.id === id)) || null;
+    }
+    /** True when this side has nothing (left) to decide right now. */
+    isChoiceDone(playerId) {
+        const psSide = this.getPSSide(playerId);
+        return !psSide || !!this.battle.ended || !psSide.requestState || psSide.isChoiceDone();
+    }
+    /** Original team index of every Pokemon, in Showdown's current side order. */
+    getSideOrder(playerId) {
+        const psSide = this.getPSSide(playerId);
+        return psSide ? psSide.pokemon.map((mon, i) => (typeof mon._originalIndex === "number" ? mon._originalIndex : i)) : [];
+    }
+    /**
+     * What Showdown is waiting for from this side:
+     * null when nothing, otherwise { kind: "move" | "switch", slots: [active slots that need an answer] }.
+     */
+    getPendingDecision(playerId) {
+        const psSide = this.getPSSide(playerId);
+        if (!psSide || this.isChoiceDone(playerId)) return null;
+        const req = psSide.activeRequest;
+        if (psSide.requestState === "switch") {
+            const flags = Array.isArray(req?.forceSwitch) ? req.forceSwitch : [];
+            return { kind: "switch", slots: flags.map((f, i) => (f ? i : -1)).filter((i) => i >= 0) };
+        }
+        if (psSide.requestState === "move") {
+            const slots = psSide.active
+                .map((mon, i) => (mon && !mon.fainted && !mon.volatiles?.["commanding"] ? i : -1))
+                .filter((i) => i >= 0);
+            return { kind: "move", slots };
+        }
+        return null;
+    }
+    /** Side indexes a forced switch in this slot may legally pick (fainted ones for Revival Blessing). */
+    getSwitchTargets(playerId, slotIndex = 0) {
+        const psSide = this.getPSSide(playerId);
+        if (!psSide) return [];
+        const reviving = !!psSide.slotConditions?.[slotIndex]?.["revivalblessing"];
+        return psSide.pokemon
+            .map((mon, i) => ({ mon, i }))
+            .filter(({ mon, i }) => (reviving ? mon.fainted : !mon.fainted && i >= psSide.active.length))
+            .map(({ i }) => i);
+    }
+    /**
+     * Leave these positions as they are. Needed in partner battles: Showdown sees one
+     * shared bench, but a player who ran out must not send in a partner's Pokemon.
+     */
+    skipSwitches(playerId, slots) {
+        const psSide = this.getPSSide(playerId);
+        if (!psSide) return;
+        for (const slot of slots) {
+            if (psSide.active[slot]) psSide.active[slot].switchFlag = false;
+            delete psSide.slotConditions?.[slot]?.["revivalblessing"];
+            if (psSide.activeRequest?.forceSwitch) psSide.activeRequest.forceSwitch[slot] = false;
+        }
+        psSide.clearChoice();
+    }
+    /**
+     * Turn the app's per-slot actions into one Showdown choice string.
+     * Slots without an answer are passed when switching.
+     */
+    buildChoice(playerId, slotActions) {
+        const psSide = this.getPSSide(playerId);
+        const pending = this.getPendingDecision(playerId);
+        if (!psSide || !pending) return "";
+        if (pending.kind === "switch") {
+            const flags = psSide.activeRequest?.forceSwitch || [];
+            return flags.map((need, slot) => {
+                const act = need ? slotActions.find((a) => a.slotIndex === slot) : null;
+                return act && act.type === "switch" ? `switch ${act.toIndex + 1}` : "pass";
+            }).join(", ");
+        }
+        return pending.slots.map((slot) => {
+            const act = slotActions.find((a) => a.slotIndex === slot);
+            return act ? this.actionToChoice(act, psSide.id, slot) : "default";
+        }).join(", ");
+    }
+    /** Ask Showdown whether a choice is legal, without committing it. Returns an error text or null. */
+    checkChoice(playerId, choice) {
+        const psSide = this.getPSSide(playerId);
+        if (!psSide || !psSide.requestState) return "It is not your turn";
+        // Picking a Revival Blessing target clears the switch flag at once: put it back.
+        const flags = psSide.active.map((mon) => mon?.switchFlag);
+        const ok = psSide.choose(choice);
+        const done = ok && psSide.isChoiceDone();
+        const error = psSide.choice.error || (ok && !done ? "Incomplete choice" : ok ? "" : "That choice is not possible");
+        psSide.active.forEach((mon, i) => { if (mon) mon.switchFlag = flags[i]; });
+        psSide.clearChoice();
+        return done && !error ? null : error;
+    }
+    /** Target numbers (Showdown's 1, 2, 3 / -1, -2) of living opponents this Pokemon can reach. */
+    getFoeLocations(playerId, slotIndex = 0) {
+        const psSide = this.getPSSide(playerId);
+        const user = psSide?.active?.[slotIndex];
+        if (!user) return [];
+        const out = [];
+        for (const loc of [1, 2, 3, -1, -2, -3]) {
+            if (Math.abs(loc) > this.battle.activePerHalf) continue;
+            if (!this.battle.validTargetLoc(loc, user, "normal")) continue;
+            const target = user.getAtLoc(loc);
+            if (target && !target.fainted && !target.isAlly(user)) out.push(loc);
+        }
+        return out;
+    }
+    /**
+     * Carry on after Showdown threw in the middle of a turn: skip the action that
+     * failed and let it finish the turn, so the battle can continue.
+     */
+    recover() {
+        const logStart = this.state.log.length;
+        for (let attempt = 0; attempt < 10 && !this.battle.ended && !this.battle.requestState; attempt++) {
+            try {
+                this.battle.turnLoop();
+            } catch (err) {
+                console.error(`[SyncPSEngine] recover attempt ${attempt + 1}: ${err?.message || err}`);
+            }
+        }
+        for (const side of this.battle.sides) if (side.requestState && !side.isChoiceDone()) side.clearChoice();
+        const events = this.collectNewLogEntries();
+        const anim = this.parseLogToAnimations(events);
+        this.syncStateFromPS();
+        return { state: this.state, events, anim, failed: [], logStart, logEnd: this.state.log.length };
+    }
+    /** Commit the choices of one or more sides, then return whatever happened. */
+    submitChoices(choicesByPlayer) {
+        const failed = [];
+        for (const [playerId, choice] of choicesByPlayer) {
+            const psSide = this.getPSSide(playerId);
+            if (!psSide || !psSide.requestState || psSide.isChoiceDone()) continue;
+            if (!this.battle.choose(psSide.id, choice)) {
+                const error = psSide.choice?.error || "That choice is not possible";
+                console.error(`[SyncPSEngine] choice "${choice}" refused for ${psSide.id}: ${error}`);
+                psSide.clearChoice();
+                failed.push({ playerId, error });
+            }
+        }
+        // When every open position was skipped there is no choice to send, so
+        // Showdown has to be told to carry on.
+        if (!failed.length && !this.battle.ended && this.battle.requestState && this.battle.allChoicesDone()) {
+            this.battle.commitChoices();
+        }
+        const logStart = this.state.log.length;
+        const events = this.collectNewLogEntries();
+        const anim = this.parseLogToAnimations(events);
+        this.syncStateFromPS();
+        if (!this.battle.ended) {
+            if (this.hasUnlimitedTeraClause()) this.resetTerastallizeForAll();
+            if (this.hasMultiMegaClause()) this.resetMegaEvoForAll();
+        }
+        return { state: this.state, events, anim, failed, logStart, logEnd: this.state.log.length };
     }
     /**
      * Submit a force switch choice (supports multi-slot via choices array)
@@ -1703,7 +1936,19 @@ class SyncPSEngine {
             this.lastLogIndex = 0;
         }
         if (log.length > this.lastLogIndex) {
-            const slice = log.slice(this.lastLogIndex);
+            // Showdown writes private information twice: "|split|p1", then the exact line
+            // (243/290), then the public one (84/100). Forwarding both made HP bars jump
+            // between two scales, so keep the exact line only.
+            const slice = [];
+            for (let i = this.lastLogIndex; i < log.length; i++) {
+                if (log[i].startsWith("|split|")) {
+                    if (log[i + 1]) slice.push(log[i + 1]);
+                    i += 2;
+                    continue;
+                }
+                if (log[i].startsWith("|debug|")) continue;
+                slice.push(log[i]);
+            }
             // Track if we see a duplicate |start| block
             let inDuplicateStartBlock = false;
             let seenTurnInBlock = false;
@@ -1818,7 +2063,7 @@ class SyncPSEngine {
         }
         const parts = line.split("|");
         const ident = parts[2] || "";
-        const match = ident.match(/^(p[12][a-z]?):\s*(.+)$/);
+        const match = ident.match(/^(p[1-4][a-z]?):\s*(.+)$/);
         if (!match)
             return null;
         const slot = match[1];
@@ -1943,6 +2188,25 @@ class SyncPSEngine {
                 return "default";
             }
             const normalizedMoveId = canonicalizeMoveId(moveAction.moveId);
+            // The request is what the player saw. Locked-in and recharge turns list a
+            // single move, so an index into the full moveset would pick the wrong one.
+            const requestMoves = this.battle?.sides.find((s) => s.id === side)?.activeRequest?.active?.[slotIndex]?.moves;
+            if (Array.isArray(requestMoves) && requestMoves.length) {
+                const idOf = (m) => canonicalizeMoveId(m?.id || m?.move || m?.name || "");
+                const given = Number.isInteger(moveAction.moveIndex) ? moveAction.moveIndex : -1;
+                const at = given >= 0 && idOf(requestMoves[given]) === normalizedMoveId
+                    ? given
+                    : requestMoves.findIndex((m) => idOf(m) === normalizedMoveId);
+                if (at >= 0) {
+                    let choice = `move ${at + 1}`;
+                    if (Number.isFinite(moveAction.targetLoc) && moveAction.targetLoc !== 0) choice += ` ${moveAction.targetLoc}`;
+                    if (moveAction.mega) choice += " mega";
+                    if (moveAction.zmove) choice += " zmove";
+                    if (moveAction.dynamax) choice += " dynamax";
+                    if (moveAction.terastallize) choice += " terastallize";
+                    return choice;
+                }
+            }
             const providedMoveIndex = Number.isInteger(moveAction.moveIndex) ? moveAction.moveIndex : -1;
             if (providedMoveIndex >= 0) {
                 const indexedMoveId = this.getMoveIdAtIndex(side, slotIndex, providedMoveIndex);
@@ -2015,7 +2279,7 @@ class SyncPSEngine {
             }
         }
         // Also check the PS request's active moves (they use .id field, not raw move string)
-        const request = side === "p1" ? this.battle.p1Request : this.battle.p2Request;
+        const request = this.battle.sides.find((s) => s.id === side)?.activeRequest;
         if (request?.active?.[slotIndex]?.moves) {
             const reqMoves = request.active[slotIndex].moves;
             for (let i = 0; i < reqMoves.length; i++) {
@@ -2045,13 +2309,13 @@ class SyncPSEngine {
         const activeMoveId = canonicalizeMoveId(activeMove || "");
         if (activeMoveId)
             return activeMoveId;
-        const request = side === "p1" ? this.battle.p1Request : this.battle.p2Request;
+        const request = this.battle.sides.find((s) => s.id === side)?.activeRequest;
         const requestMove = request?.active?.[slotIndex]?.moves?.[moveIndex];
         return canonicalizeMoveId(requestMove?.id || requestMove?.name || requestMove?.move || "");
     }
     applyStartingHP(players) {
         if (!this.battle || !players) return;
-        for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+        for (let sideIdx = 0; sideIdx < this.battle.sides.length; sideIdx++) {
             const psSide = this.battle.sides[sideIdx];
             const playerTeam = players[sideIdx]?.team;
             if (!psSide || !playerTeam) continue;
@@ -2218,7 +2482,7 @@ class SyncPSEngine {
     syncStateFromPS() {
         if (!this.battle)
             return;
-        for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+        for (let sideIdx = 0; sideIdx < this.battle.sides.length; sideIdx++) {
             const psSide = this.battle.sides[sideIdx];
             const player = this.state.players[sideIdx];
             if (!psSide || !player)
@@ -2288,9 +2552,10 @@ class SyncPSEngine {
                 if (psMon.status) {
                     ourMon.status = this.parseStatus(psMon.status);
                 }
-                else if (psMon.fainted) {
+                else {
+                    // Cured (or fainted): without this a healed burn stayed on the mirror forever.
                     ourMon.status = "none";
-                    ourMon.currentHP = 0;
+                    if (psMon.fainted) ourMon.currentHP = 0;
                 }
                 // Sync ability (handles mega evolution and Trace/ability changes)
                 const abilityId = psMon.ability || psMon.baseAbility;
@@ -2331,21 +2596,16 @@ class SyncPSEngine {
         }
         // Update turn
         this.state.turn = this.battle.turn;
-        // Update weather
-        const weather = this.battle.field?.weather;
-        if (weather && weather !== "none") {
-            this.state.field.weather = {
-                id: weather,
-                turnsLeft: this.battle.field.weatherState?.duration || 0,
-            };
-        }
-        // Update terrain
-        const terrain = this.battle.field?.terrain;
-        if (terrain && terrain !== "none") {
-            this.state.field.terrain = {
-                id: terrain,
-                turnsLeft: this.battle.field.terrainState?.duration || 0,
-            };
+        // Update field, including clearing effects that ran out
+        const psField = this.battle.field;
+        const timed = (id, effectState) => (id && id !== "none"
+            ? { id, turnsLeft: effectState?.duration || 0 }
+            : { id: "none", turnsLeft: 0 });
+        this.state.field.weather = timed(psField?.weather, psField?.weatherState);
+        this.state.field.terrain = timed(psField?.terrain, psField?.terrainState);
+        const pseudo = psField?.pseudoWeather || {};
+        for (const [key, id] of [["room", "trickroom"], ["magicRoom", "magicroom"], ["wonderRoom", "wonderroom"]]) {
+            this.state.field[key] = timed(pseudo[id] ? id : "", pseudo[id]);
         }
     }
     /**
@@ -2359,6 +2619,7 @@ class SyncPSEngine {
             tox: "toxic",
             slp: "sleep",
             frz: "freeze",
+            frb: "frostbite",
         };
         return map[status] || "none";
     }
@@ -2374,16 +2635,8 @@ class SyncPSEngine {
     getWinner() {
         if (!this.battle?.winner)
             return null;
-        // Winner is the side ID or name
-        const winnerSide = this.battle.winner;
-        for (const [playerId, side] of this.playerIdToSide) {
-            if (side === winnerSide)
-                return playerId;
-            const player = this.state.players.find((p) => p.id === playerId);
-            if (player?.name === winnerSide)
-                return playerId;
-        }
-        return null;
+        const winnerSide = this.battle.sides.find((side) => side && (side.name === this.battle.winner || side.id === this.battle.winner));
+        return winnerSide ? this.sideToPlayerId.get(winnerSide.id) || null : null;
     }
     /**
      * Get the full battle log
@@ -2403,7 +2656,7 @@ class SyncPSEngine {
     getGameType() {
         const playerFormat = this.rules?.playerFormat;
         if (playerFormat === '2v1' || playerFormat === '2v2-teams') return 'doubles';
-        if (playerFormat === '3v1' || playerFormat === '3v3-teams') return 'triples';
+        if (playerFormat === '3v1' || playerFormat === '5v1' || playerFormat === '3v3-teams') return 'triples';
         if (playerFormat === '4ffa') return 'freeforall';
         // Also infer from the format string
         if (this.format?.includes('doubles')) return 'doubles';
@@ -2419,5 +2672,6 @@ class SyncPSEngine {
     }
 }
 exports.SyncPSEngine = SyncPSEngine;
+exports.registerCustomDex = registerCustomDex;
 exports.default = SyncPSEngine;
 //# sourceMappingURL=sync-ps-engine.js.map

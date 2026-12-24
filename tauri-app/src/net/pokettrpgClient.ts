@@ -43,7 +43,7 @@ export type ChatMessage = {
 };
 
 export type PhasePayload = { phase: string; deadline?: number };
-export type PromptActionPayload = { roomId: string; playerId: string; prompt: any };
+export type PromptActionPayload = { roomId: string; playerId: string; prompt: any; seq?: number; waitingOn?: { id: string; name: string; online: boolean }[] };
 
 export type BattleStatePayload = {
   state?: any;
@@ -157,7 +157,7 @@ export type ClientEvents = {
   roomUpdate: RoomSummary;
   roomRemove: string;
   chatMessage: ChatMessage;
-  battleStarted: { roomId: string; state: any };
+  battleStarted: { roomId: string; state: any; resync?: boolean };
   battleStartError: { roomId: string; message: string };
   teamPreviewStarted: { roomId: string };
   teamPreviewSubmitted: { playerId?: string; roomId?: string };
@@ -174,6 +174,11 @@ export type ClientEvents = {
   trainerSpriteChanged: { trainerSprite: string | null };
   actionCancelled: { playerId: string; roomId: string };
   mapState: { roomId: string; state: MapState };
+  /** Somebody in this battle lost their connection or came back. */
+  playerConnection: { roomId: string; playerId: string; name: string; online: boolean };
+  /** The server refused a choice; the choices are shown again right after. */
+  actionRejected: { roomId: string; playerId: string; message: string };
+  battleNotice: { roomId: string; message: string };
 };
 
 type EventKey = keyof ClientEvents;
@@ -317,6 +322,11 @@ const LEGACY_NIPIO_HOST_2 = '108-92-243-110.nip.io';
 const CURRENT_HOST = 'pokettrpg-app.pokemondnd.xyz';
 
 const LOBBY_ROOM_ID = 'global-lobby';
+/** Set while a battle is running, so a page refresh reconnects by itself. */
+const ACTIVE_BATTLE_KEY = 'ttrpg.activeBattle';
+export function hasUnfinishedBattle(): boolean {
+  try { return !!window.localStorage?.getItem(ACTIVE_BATTLE_KEY); } catch { return false; }
+}
 
 function isTauriApp(): boolean {
   return typeof window !== 'undefined' && !!(window as any).__TAURI__;
@@ -358,7 +368,13 @@ export class PoketTRPGClient {
   mapStates = new Map<string, MapState>();
 
   /** Tracks in-flight sendAction calls awaiting server confirmation */
-  private pendingSendAction: { roomId: string; playerId: string; action: any; retries: number; timer: ReturnType<typeof setTimeout> } | null = null;
+  private pendingSendAction: { roomId: string; playerId: string; action: any; seq?: number; retries: number; timer: ReturnType<typeof setTimeout> | null } | null = null;
+  /** True once this connection has told the server who we are. */
+  private ready = false;
+  /** Things done while offline, sent as soon as the server knows us again. */
+  private outbox: Array<{ event: string; payload: any }> = [];
+  private watchingNetwork = false;
+  private finishedBattles = new Set<string>();
   /** Last measured round-trip latency in ms (from Socket.io engine ping) */
   latencyMs: number | null = null;
 
@@ -555,15 +571,15 @@ export class PoketTRPGClient {
   }
 
   createChallenge(payload: { roomId: string; player: PlayerPayload; format?: string; rules?: any; toPlayerId?: string; challengeId?: string }) {
-    this.socket?.emit('createChallenge', payload);
+    this.send('createChallenge', payload);
   }
 
   cancelChallenge(payload: { roomId: string; challengeId: string }) {
-    this.socket?.emit('cancelChallenge', payload);
+    this.send('cancelChallenge', payload);
   }
 
   respondChallenge(payload: { roomId: string; challengeId: string; accepted: boolean; player?: PlayerPayload }) {
-    this.socket?.emit('respondChallenge', payload);
+    this.send('respondChallenge', payload);
   }
 
   connect(username: string) {
@@ -606,28 +622,29 @@ export class PoketTRPGClient {
 
     this.socket = socket;
 
-    // Track round-trip latency from Socket.io engine pings
-    try {
-      const engine = (socket as any).io?.engine ?? (socket as any).engine;
-      if (engine) {
-        engine.on('pong', (latency: number) => {
-          this.latencyMs = latency;
-        });
-      }
-    } catch {}
+    this.ready = false;
+    this.watchNetwork();
 
     socket.on('connect', () => {
       this.updateStatus('connected');
       this.identifyIfNeeded();
+      this.ready = true;
       // On reconnect, rejoin all active battle rooms so the server restores our player slot
       // and re-sends current battle state + prompts
       this.rejoinActiveBattleRooms();
+      const waiting = this.outbox;
+      this.outbox = [];
+      for (const item of waiting) socket.emit(item.event, item.payload);
+      this.measureLatency(20000);
     });
 
-    socket.on('disconnect', () => {
-      this.updateStatus('idle');
-      // Cancel any in-flight action delivery tracking — will retry after reconnect
-      this.cancelPendingSendAction();
+    socket.on('disconnect', (reason) => {
+      this.ready = false;
+      this.updateStatus('connecting');
+      // Keep an unanswered choice: the server's next prompt tells us whether it arrived.
+      if (this.pendingSendAction?.timer) clearTimeout(this.pendingSendAction.timer);
+      // Socket.IO does not come back by itself when the server closed the connection.
+      if (reason === 'io server disconnect') socket.connect();
     });
 
     socket.on('connect_error', err => {
@@ -661,7 +678,7 @@ export class PoketTRPGClient {
     });
 
     socket.on('error', (err: any) => {
-      const message = typeof err === 'string' ? err : err?.message || 'Unknown error';
+      const message = typeof err === 'string' ? err : err?.message || err?.error || 'Unknown error';
       this.cancelPendingSendAction();
       this.emitter.emit('error', { message });
     });
@@ -707,7 +724,8 @@ export class PoketTRPGClient {
         name: room.name || prev?.name || 'Room',
         roomType: room.roomType || room.type || prev?.roomType || 'battle',
         mapOwnerId: room.mapOwnerId || room.ownerId || prev?.mapOwnerId,
-        players: normalizePlayerList(room.players, prev?.players),
+        // An empty list means everybody left; only a missing list keeps the old one.
+        players: normalizePlayerList(room.players, Array.isArray(room.players) ? [] : prev?.players),
         spectCount: room.spectCount ?? prev?.spectCount ?? 0,
         battleStarted: (room.battleStarted ?? room.started ?? prev?.battleStarted ?? false) as boolean,
         challengeCount: typeof (room as any).challengeCount === 'number'
@@ -721,7 +739,10 @@ export class PoketTRPGClient {
       this.emitter.emit('roomUpdate', summary);
     });
 
-    socket.on('roomRemoved', (roomId: string) => {
+    socket.on('roomRemoved', (removed: string | { id: string }) => {
+      // Older servers send { id } instead of the id itself.
+      const roomId = typeof removed === 'string' ? removed : removed?.id;
+      if (!roomId) return;
       this.rooms.delete(roomId);
       this.clearBattle(roomId);
       this.autoJoinedBattleRooms.delete(roomId);
@@ -788,6 +809,7 @@ export class PoketTRPGClient {
       this.applyRoomsPatch(update?.rooms);
       const roomId = this.resolveBattleRoomId(update, state);
       if (!roomId) return;
+      if (!this.appendServerLog(roomId, state, update?.result)) return;
       const mergedState = this.mergeBattleState(roomId, state, update);
       if (mergedState) {
         this.recordBattleState(roomId, mergedState);
@@ -796,7 +818,7 @@ export class PoketTRPGClient {
       this.ensureBattleRoomPresence(roomId, mergedState ?? state, update);
       if (update?.phase) this.battlePhases.set(roomId, { phase: update.phase, deadline: update?.deadline });
       if (update?.needsSwitch !== undefined) this.updateNeedsSwitch(roomId, update.needsSwitch);
-      this.appendBattleLog(roomId, this.pullLogEntries(update?.log, update?.messages, update?.result?.log, update?.result?.state?.log, update?.result));
+      this.appendBattleLog(roomId, this.pullLogEntries(update?.log, update?.messages, update?.result?.events, update?.result?.log, update?.result?.state?.log, update?.result));
       this.ensureAutoJoinForBattle(roomId, state || update, true);
       this.emitter.emit('battleUpdate', { roomId, update });
     });
@@ -808,8 +830,16 @@ export class PoketTRPGClient {
     });
 
     socket.on('promptAction', (payload: PromptActionPayload) => {
-      // Any prompt from the server means our action was received or a new
-      // phase started — cancel the retry timer so we don't re-send stale actions.
+      const pending = this.pendingSendAction;
+      const asksAgain = payload?.prompt && !payload.prompt.wait;
+      if (pending && asksAgain && typeof payload.seq === 'number' && payload.seq === pending.seq && payload.roomId === pending.roomId && pending.retries < 2) {
+        // Same question again: our answer got lost on the way (usually a reconnect).
+        // Answer it again instead of making the player choose twice.
+        this.battlePrompts.set(payload.roomId, payload);
+        this.retrySendAction();
+        return;
+      }
+      // Any other prompt means our action was received or a new phase started.
       this.cancelPendingSendAction();
       if (payload?.roomId) {
         this.battlePrompts.set(payload.roomId, payload);
@@ -837,6 +867,8 @@ export class PoketTRPGClient {
       this.battlePhases.delete(roomId);
       this.updateNeedsSwitch(roomId, null);
       this.autoJoinedBattleRooms.delete(roomId);
+      this.finishedBattles.add(roomId);
+      try { window.localStorage?.removeItem(ACTIVE_BATTLE_KEY); } catch {}
       this.emitter.emit('battleEnd', { roomId, payload });
     });
 
@@ -887,6 +919,16 @@ export class PoketTRPGClient {
       this.emitter.emit('challengeRemoved', { roomId, challengeId, reason });
     });
 
+    socket.on('actionRejected', (payload: ClientEvents['actionRejected']) => {
+      this.cancelPendingSendAction();
+      this.emitter.emit('actionRejected', payload);
+    });
+    socket.on('playerConnection', (payload: ClientEvents['playerConnection']) => this.emitter.emit('playerConnection', payload));
+    socket.on('battleNotice', (payload: ClientEvents['battleNotice']) => {
+      this.cancelPendingSendAction();
+      this.emitter.emit('battleNotice', payload);
+    });
+
     // Handle action cancelled confirmation from server
     socket.on('actionCancelled', ({ playerId, roomId }: { playerId: string; roomId: string }) => {
       console.log('[Client] Action cancelled confirmed by server:', { playerId, roomId });
@@ -916,6 +958,56 @@ export class PoketTRPGClient {
     this.emitter.emit('status', next);
   }
 
+  /**
+   * Send now, or as soon as we are back online. Socket.IO's own buffer flushes before
+   * `identify`, so the server treated those messages as coming from a stranger.
+   */
+  private send(event: string, payload: any) {
+    if (this.socket?.connected && this.ready) {
+      this.socket.emit(event, payload);
+      return;
+    }
+    // State is asked for again on every reconnect anyway.
+    if (event === 'requestBattleState' || event === 'mapTokenMove') return;
+    this.outbox = this.outbox.filter(item => !(item.event === event && item.event === 'joinRoom' && item.payload?.roomId === payload?.roomId));
+    this.outbox.push({ event, payload });
+    if (this.outbox.length > 50) this.outbox.shift();
+  }
+
+  /** Phones freeze pages in the background: check the line the moment we are visible or online again. */
+  private watchNetwork() {
+    if (this.watchingNetwork || typeof window === 'undefined') return;
+    this.watchingNetwork = true;
+    const check = () => {
+      const socket = this.socket;
+      if (!socket || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
+      if (!socket.connected) {
+        socket.connect();
+        return;
+      }
+      this.measureLatency(5000, () => {
+        // No answer: the connection is dead but the browser has not noticed yet.
+        (socket.io as any)?.engine?.close?.();
+      });
+    };
+    window.addEventListener('offline', () => (this.socket?.io as any)?.engine?.close?.());
+    window.addEventListener('online', check);
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    window.setInterval(() => { if (this.socket?.connected) this.measureLatency(20000); }, 30000);
+  }
+
+  private measureLatency(timeoutMs: number, onDead?: () => void) {
+    const socket = this.socket;
+    if (!socket?.connected) return;
+    const started = Date.now();
+    socket.timeout(timeoutMs).emit('latency', (err: unknown) => {
+      if (!err) this.latencyMs = Date.now() - started;
+      // Older servers never answer, so only call it dead if an answer worked before.
+      else if (this.latencyMs !== null && socket === this.socket) onDead?.();
+    });
+  }
+
   /** Get or create a persistent user ID for reconnection support */
   private getPersistentUserId(): string {
     const key = 'pokettrpg-user-id';
@@ -943,23 +1035,19 @@ export class PoketTRPGClient {
 
   private async ensureRoomsSnapshot() {
     try {
-      if (typeof window !== 'undefined') {
-        try {
-          const target = new URL(this.apiBase);
-          const origin = window.location.origin;
-          if (origin && origin !== 'null' && target.origin !== origin) {
-            return;
-          }
-        } catch {}
-      }
       const res = await fetch(`${this.apiBase}/api/rooms`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const rooms: RoomSummary[] = await res.json();
+      // Servers from before this version list players by name only here. The socket sends the
+      // same list with ids, so keep that one rather than replacing it with a poorer copy.
+      if (rooms.some((room) => (room.players as unknown[] | undefined)?.some((p) => typeof p === 'string'))) return;
       this.rooms.clear();
       for (const room of rooms) {
         const summary: RoomSummary = {
           id: room.id,
           name: room.name || 'Room',
+          roomType: room.roomType || 'battle',
+          mapOwnerId: room.mapOwnerId,
           players: normalizePlayerList(room.players),
           spectCount: room.spectCount ?? 0,
           battleStarted: !!(room as any).battleStarted || !!(room as any).started,
@@ -999,7 +1087,7 @@ export class PoketTRPGClient {
   }
 
   createRoom(name: string, options?: { roomType?: 'battle' | 'map' }) {
-    this.socket?.emit('createRoom', { name, roomType: options?.roomType });
+    this.send('createRoom', { name, roomType: options?.roomType });
   }
 
   joinRoom(roomId: string, role: 'player' | 'spectator' = 'player') {
@@ -1009,29 +1097,29 @@ export class PoketTRPGClient {
       payload.trainerSprite = trainerSprite;
       payload.avatar = trainerSprite;
     }
-    this.socket?.emit('joinRoom', payload);
+    this.send('joinRoom', payload);
   }
 
   leaveRoom(roomId: string) {
-    this.socket?.emit('leaveRoom', { roomId });
+    this.send('leaveRoom', { roomId });
   }
 
   updateMapState(roomId: string, state: Partial<MapState>) {
-    this.socket?.emit('mapUpdate', { roomId, state });
+    this.send('mapUpdate', { roomId, state });
   }
 
   moveMapToken(roomId: string, tokenId: string, x: number, y: number) {
-    this.socket?.emit('mapTokenMove', { roomId, tokenId, x, y });
+    this.send('mapTokenMove', { roomId, tokenId, x, y });
   }
 
   sendChat(roomId: string, text: string) {
-    this.socket?.emit('sendChat', { roomId, text });
+    this.send('sendChat', { roomId, text });
     const username = this.user?.username || this.username;
     if (username) this.rememberChatRoom(username, roomId);
   }
 
   startBattle(roomId: string, players: PlayerPayload[], seed?: number) {
-    this.socket?.emit('startBattle', { roomId, players, seed });
+    this.send('startBattle', { roomId, players, seed });
   }
 
   sendAction(roomId: string, action: BattleAction, playerId?: string) {
@@ -1043,38 +1131,45 @@ export class PoketTRPGClient {
     }
     // Cancel any previous in-flight retry for this player
     this.cancelPendingSendAction();
-    this.socket?.emit('sendAction', { roomId, playerId: pid, action: enriched });
+    // Which question this answers, so a late copy can never count for the next turn.
+    const seq = this.battlePrompts.get(roomId)?.seq;
+    const online = !!this.socket?.connected && this.ready;
+    if (online) this.socket!.emit('sendAction', { roomId, playerId: pid, seq, action: enriched });
+    if ((action as any).type === 'cancel') return;
     // Track delivery — expect server to respond with promptAction(wait) or battleUpdate
     // within a timeout. If neither arrives, retry the action.
     this.pendingSendAction = {
       roomId,
       playerId: pid,
       action: enriched,
+      seq,
       retries: 0,
-      timer: setTimeout(() => this.retrySendAction(), 4000),
+      timer: online ? setTimeout(() => this.retrySendAction(), 6000) : null,
     };
   }
 
   /** Retry a sendAction if no server acknowledgment arrived */
   private retrySendAction() {
     const pending = this.pendingSendAction;
-    if (!pending) return;
+    if (!pending || !this.socket?.connected) return;
     if (pending.retries >= 2) {
       // Give up after 2 retries — server or connection likely broken
       console.warn('[Client] sendAction delivery failed after retries:', pending.roomId, pending.playerId);
       this.pendingSendAction = null;
+      this.requestBattleState(pending.roomId);
       return;
     }
     pending.retries++;
     console.log(`[Client] Retrying sendAction (attempt ${pending.retries + 1}):`, pending.roomId, pending.playerId);
-    this.socket?.emit('sendAction', { roomId: pending.roomId, playerId: pending.playerId, action: pending.action });
-    pending.timer = setTimeout(() => this.retrySendAction(), 4000 * (pending.retries + 1));
+    if (pending.timer) clearTimeout(pending.timer);
+    this.socket?.emit('sendAction', { roomId: pending.roomId, playerId: pending.playerId, seq: pending.seq, action: pending.action });
+    pending.timer = setTimeout(() => this.retrySendAction(), 6000 * (pending.retries + 1));
   }
 
   /** Cancel in-flight sendAction tracking (called on ack, battleUpdate, or disconnect) */
   private cancelPendingSendAction() {
     if (this.pendingSendAction) {
-      clearTimeout(this.pendingSendAction.timer);
+      if (this.pendingSendAction.timer) clearTimeout(this.pendingSendAction.timer);
       this.pendingSendAction = null;
     }
   }
@@ -1094,6 +1189,21 @@ export class PoketTRPGClient {
 
   spectate(roomId: string) {
     this.joinRoom(roomId, 'spectator');
+  }
+
+  /**
+   * New servers number the log lines and no longer resend the whole log every turn.
+   * Keep our copy complete; if lines are missing ask for a full copy and return false.
+   */
+  private appendServerLog(roomId: string, state: any, result: any): boolean {
+    if (!state || typeof result?.logStart !== 'number' || typeof result?.logEnd !== 'number') return true;
+    const known: string[] = this.battleStates.get(roomId)?.log ?? [];
+    if (known.length < result.logStart) {
+      this.requestBattleState(roomId);
+      return false;
+    }
+    state.log = known.length >= result.logEnd ? known : known.slice(0, result.logStart).concat(result.events ?? []);
+    return true;
   }
 
   private recordBattleState(roomId: string, state: any) {
@@ -1227,7 +1337,8 @@ export class PoketTRPGClient {
         player.user?.name,
         player.user?.username,
       ].map(val => (typeof val === 'string' ? val.toLowerCase() : ''));
-      return candidateIds.includes(myId) || (myName && (candidateIds.includes(myName) || candidateNames.includes(myName)));
+      // Names are not unique ("Trainer" is the default), so only use them when there is no id.
+      return candidateIds.includes(myId) || (!candidateIds.some(Boolean) && !!myName && candidateNames.includes(myName));
     });
     if (!participates) return;
     this.autoJoinedBattleRooms.add(roomId);
@@ -1439,7 +1550,9 @@ export class PoketTRPGClient {
     }
     this.updateNeedsSwitch(roomId, payload?.needsSwitch);
     this.ensureAutoJoinForBattle(roomId, mergedState || state || payload, true);
-    this.emitter.emit('battleStarted', { roomId, state: mergedState });
+    if (payload?.resync && Array.isArray(state?.log)) this.battleLogs.set(roomId, this.normalizeLogLines(state.log).slice(-500));
+    try { window.localStorage?.setItem(ACTIVE_BATTLE_KEY, roomId); } catch {}
+    this.emitter.emit('battleStarted', { roomId, state: mergedState, resync: !!payload?.resync });
   }
 
   private summaryMatchesIdentifiers(players: RoomSummary['players'], identifiers: string[]): boolean {
@@ -1537,7 +1650,7 @@ export class PoketTRPGClient {
 
   /** Request the server to re-send battle state and prompts for a room */
   requestBattleState(roomId: string) {
-    this.socket?.emit('requestBattleState', { roomId });
+    this.send('requestBattleState', { roomId });
   }
 
   /** Rejoin all battle rooms where we have active state — triggers server reconnect recovery */
@@ -1547,10 +1660,10 @@ export class PoketTRPGClient {
     // Rejoin any battle rooms we have state for — the server's joinRoom handler
     // detects disconnectedPlayers and restores our slot, re-sends battleStarted + prompts
     for (const roomId of this.battleStates.keys()) {
-      if (roomId === LOBBY_ROOM_ID) continue;
+      if (roomId === LOBBY_ROOM_ID || this.finishedBattles.has(roomId)) continue;
       this.joinRoom(roomId, 'player');
       // Also explicitly request state recovery in case joinRoom doesn't trigger it
-      this.socket?.emit('requestBattleState', { roomId });
+      this.send('requestBattleState', { roomId });
     }
     // Also rejoin rooms we auto-joined previously
     for (const roomId of this.autoJoinedBattleRooms) {

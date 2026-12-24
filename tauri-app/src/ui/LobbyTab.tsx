@@ -79,6 +79,13 @@ function buildPlayerPayload(username: string, playerId: string | undefined, team
       volatile: {},
       ability: mon.ability,
       item: mon.item,
+      // These five used to be left out, so every battle ran with a neutral nature and
+      // no EVs, whatever the character sheet said.
+      nature: mon.nature,
+      evs: mon.evs,
+      ivs: mon.ivs,
+      gender: mon.gender,
+      teraType: mon.teraType,
       shiny: mon.shiny || false,
       sprite: (mon as any).sprite,
       backSprite: (mon as any).backSprite,
@@ -93,7 +100,7 @@ function buildPlayerPayload(username: string, playerId: string | undefined, team
         type: move.type,
         category: move.category,
         power: move.power,
-        accuracy: typeof move.accuracy === 'number' ? move.accuracy : undefined,
+        accuracy: move.accuracy,
         priority: undefined,
       })),
     };
@@ -564,6 +571,9 @@ export function LobbyTab() {
   }
 
   function handleJoin(roomId: string, role: RoomRole) {
+    if (rooms.find(r => r.id === roomId)?.battleStarted) {
+      window.dispatchEvent(new CustomEvent('ttrpg:openBattle', { detail: roomId }));
+    }
     const currentRole = activeRole[roomId];
     if (currentRole === role) {
       setActiveRoomId(roomId);

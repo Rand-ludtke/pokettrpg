@@ -565,7 +565,7 @@ body{margin:0;background:linear-gradient(180deg, var(--bg-mint), var(--bg-blue))
   .topbar{flex-wrap:wrap;gap:8px;padding:8px}
   .tabs{display:flex;flex-wrap:wrap;gap:4px}
   .tabs button{padding:5px 8px;font-size:12px}
-  .pc-layout{grid-template-columns:1fr}
+  .pc-layout{grid-template-columns:minmax(0,1fr)}
   .battle .battle-layout{grid-template-columns:1fr}
   .side .side-sprite-wrap{height:110px}
   .ability-item{grid-template-columns:1fr;gap:6px}

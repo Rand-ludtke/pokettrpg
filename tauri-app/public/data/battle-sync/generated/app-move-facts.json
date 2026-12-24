@@ -1,0 +1,606 @@
+{
+ "acidrain": {
+  "target": "all"
+ },
+ "aerialpulse": {
+  "accuracy": true
+ },
+ "arcanebarrage": {
+  "priority": 1
+ },
+ "asteroidbelt": {
+  "target": "self",
+  "priority": 4
+ },
+ "astralbarragess2": {
+  "target": "allAdjacentFoes"
+ },
+ "auraspheress2": {
+  "target": "any",
+  "accuracy": true
+ },
+ "auroraveilss2": {
+  "target": "allySide",
+  "accuracy": true
+ },
+ "backstabbing": {
+  "priority": 1
+ },
+ "balancedbeam": {
+  "target": "allAdjacentFoes"
+ },
+ "beamshield": {
+  "accuracy": true
+ },
+ "bellydrumss2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "birdofprey": {
+  "target": "self",
+  "accuracy": true
+ },
+ "bitterbastion": {
+  "target": "self",
+  "priority": 4,
+  "accuracy": true
+ },
+ "blackhole": {
+  "target": "allAdjacentFoes"
+ },
+ "blastfreeze": {
+  "target": "allAdjacentFoes"
+ },
+ "boombox": {
+  "target": "allAdjacentFoes"
+ },
+ "boomburstss2": {
+  "target": "allAdjacent"
+ },
+ "brand": {
+  "accuracy": true
+ },
+ "brineblade": {
+  "target": "normal"
+ },
+ "bury": {
+  "category": "Physical",
+  "accuracy": 30
+ },
+ "bustdown": {
+  "accuracy": true
+ },
+ "captivatess2": {
+  "target": "allAdjacentFoes"
+ },
+ "causticbreath": {
+  "target": "allAdjacentFoes"
+ },
+ "celestialfury": {
+  "target": "allAdjacentFoes"
+ },
+ "chatterss2": {
+  "target": "any"
+ },
+ "clangingscalesss2": {
+  "target": "allAdjacentFoes"
+ },
+ "clangoroussoulss2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "coilss2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "coldfront": {
+  "target": "self",
+  "accuracy": true
+ },
+ "conquer": {
+  "accuracy": true
+ },
+ "consecrate": {
+  "target": "self",
+  "accuracy": true
+ },
+ "corecollapse": {
+  "target": "self",
+  "accuracy": true
+ },
+ "cosmicpowerss2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "cosmicshock": {
+  "accuracy": true
+ },
+ "crimsongate": {
+  "target": "self",
+  "accuracy": true
+ },
+ "cupidsarrow": {
+  "priority": 1
+ },
+ "dazzlinggleamss2": {
+  "target": "allAdjacentFoes"
+ },
+ "deathvortex": {
+  "target": "allAdjacentFoes"
+ },
+ "deserttempest": {
+  "target": "all",
+  "accuracy": true
+ },
+ "determination": {
+  "target": "randomNormal"
+ },
+ "devilsdeed": {
+  "accuracy": true
+ },
+ "diamondshard": {
+  "priority": 1
+ },
+ "dimensionalrush": {
+  "target": "self",
+  "accuracy": true
+ },
+ "dirge": {
+  "target": "self",
+  "accuracy": true
+ },
+ "disarmingvoicess2": {
+  "target": "allAdjacentFoes"
+ },
+ "divinestrike": {
+  "accuracy": true
+ },
+ "dragonflycharge": {
+  "priority": 2
+ },
+ "dragonsoul": {
+  "target": "self",
+  "accuracy": true
+ },
+ "eevoboost": {
+  "accuracy": true
+ },
+ "electroncrush": {
+  "target": "allAdjacentFoes"
+ },
+ "encircle": {
+  "target": "all",
+  "accuracy": true
+ },
+ "etherealburst": {
+  "target": "allAdjacent"
+ },
+ "extremespeedss2": {
+  "priority": 2
+ },
+ "fabledrush": {
+  "priority": 2
+ },
+ "faesblessing": {
+  "target": "self",
+  "accuracy": true
+ },
+ "fakeoutss2": {
+  "priority": 3
+ },
+ "feign": {
+  "accuracy": true
+ },
+ "feintss2": {
+  "priority": 2
+ },
+ "fierymaelstrom": {
+  "target": "all",
+  "accuracy": true
+ },
+ "firewall": {
+  "target": "allySide",
+  "priority": 3,
+  "accuracy": true
+ },
+ "fleetingblow": {
+  "accuracy": true
+ },
+ "flowershieldss2": {
+  "target": "all",
+  "accuracy": true
+ },
+ "flutter": {
+  "target": "self",
+  "accuracy": true
+ },
+ "fortify": {
+  "target": "self",
+  "accuracy": true
+ },
+ "frenzy": {
+  "target": "allAdjacentFoes"
+ },
+ "frozenheart": {
+  "target": "allyTeam",
+  "accuracy": true
+ },
+ "glisten": {
+  "target": "self",
+  "accuracy": true
+ },
+ "goldenbullet": {
+  "priority": 1
+ },
+ "granite": {
+  "accuracy": true
+ },
+ "gravityss2": {
+  "target": "all",
+  "accuracy": true
+ },
+ "groomguard": {
+  "accuracy": true
+ },
+ "growlss2": {
+  "target": "allAdjacentFoes"
+ },
+ "growthss2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "guard": {
+  "priority": -6,
+  "accuracy": true
+ },
+ "guardianangel": {
+  "target": "allySide",
+  "accuracy": true
+ },
+ "hallowedground": {
+  "target": "allySide",
+  "accuracy": true
+ },
+ "hardenss2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "headache": {
+  "accuracy": true
+ },
+ "healbellss2": {
+  "target": "allyTeam",
+  "accuracy": true
+ },
+ "healingwishss2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "herd": {
+  "accuracy": true
+ },
+ "hivemind": {
+  "target": "randomNormal"
+ },
+ "holybolt": {
+  "priority": 1
+ },
+ "holynova": {
+  "target": "allAdjacentFoes"
+ },
+ "howlss2": {
+  "target": "allies",
+  "accuracy": true
+ },
+ "hydrate": {
+  "target": "self",
+  "accuracy": true
+ },
+ "hypertorrent": {
+  "priority": -6
+ },
+ "hypervoicess2": {
+  "target": "allAdjacentFoes"
+ },
+ "icevortex": {
+  "priority": -6
+ },
+ "ignite": {
+  "target": "self",
+  "accuracy": true
+ },
+ "innervate": {
+  "target": "allAdjacentFoes"
+ },
+ "inquisit": {
+  "accuracy": true
+ },
+ "ironcascade": {
+  "target": "allAdjacentFoes"
+ },
+ "irontempest": {
+  "target": "allAdjacent"
+ },
+ "jetdive": {
+  "priority": 1
+ },
+ "karmaspell": {
+  "priority": -6
+ },
+ "kindle": {
+  "target": "self",
+  "accuracy": true
+ },
+ "laserfocusss2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "lunardancess2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "macabredance": {
+  "target": "self",
+  "accuracy": true
+ },
+ "magicpalm": {
+  "accuracy": true
+ },
+ "maul": {
+  "accuracy": true
+ },
+ "meltaway": {
+  "target": "self",
+  "accuracy": true
+ },
+ "meltdown": {
+  "target": "allAdjacent"
+ },
+ "moonlightss2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "morningsunss2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "mysticpulse": {
+  "target": "allAdjacentFoes"
+ },
+ "nagaskin": {
+  "target": "self",
+  "accuracy": true
+ },
+ "nectartap": {
+  "target": "self",
+  "accuracy": true
+ },
+ "nervesofsteel": {
+  "target": "allySide",
+  "accuracy": true
+ },
+ "nurturingchant": {
+  "target": "self",
+  "accuracy": true
+ },
+ "oasisembrace": {
+  "target": "normal"
+ },
+ "odetojoy": {
+  "target": "self",
+  "accuracy": true
+ },
+ "overdrivess2": {
+  "target": "allAdjacentFoes"
+ },
+ "perishsongss2": {
+  "target": "all",
+  "accuracy": true
+ },
+ "philharmonic": {
+  "target": "self",
+  "accuracy": true
+ },
+ "pixiewave": {
+  "accuracy": true
+ },
+ "plague": {
+  "target": "allAdjacentFoes"
+ },
+ "powernap": {
+  "target": "allyTeam",
+  "accuracy": true
+ },
+ "pressurize": {
+  "accuracy": true
+ },
+ "primalwave": {
+  "target": "allAdjacentFoes"
+ },
+ "pulse": {
+  "accuracy": true
+ },
+ "quicksilver": {
+  "priority": 1
+ },
+ "quickspell": {
+  "priority": 1
+ },
+ "rapidstrike": {
+  "priority": 2
+ },
+ "rayoflight": {
+  "target": "self",
+  "accuracy": true
+ },
+ "rebuke": {
+  "priority": -4
+ },
+ "relicsongss2": {
+  "target": "allAdjacentFoes"
+ },
+ "restss2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "roarss2": {
+  "priority": -6
+ },
+ "safeguardss2": {
+  "target": "allySide",
+  "accuracy": true
+ },
+ "sandjet": {
+  "priority": 1
+ },
+ "sandshroud": {
+  "target": "self",
+  "accuracy": true
+ },
+ "sandwave": {
+  "priority": 1
+ },
+ "shadowbite": {
+  "accuracy": true
+ },
+ "shootingstar": {
+  "priority": 1
+ },
+ "shortfuse": {
+  "priority": 1
+ },
+ "shrapnel": {
+  "accuracy": true
+ },
+ "signaloverload": {
+  "target": "allAdjacentFoes"
+ },
+ "skyblessing": {
+  "target": "self",
+  "accuracy": true
+ },
+ "slagdart": {
+  "priority": 2,
+  "accuracy": true
+ },
+ "sleeptalkss2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "slur": {
+  "accuracy": true
+ },
+ "sonicblast": {
+  "accuracy": true
+ },
+ "sonicnova": {
+  "target": "allAdjacentFoes"
+ },
+ "sonicpunch": {
+  "priority": 1
+ },
+ "soulshield": {
+  "target": "self",
+  "accuracy": true
+ },
+ "spiritbarrage": {
+  "priority": -4
+ },
+ "spitefulchant": {
+  "priority": -6
+ },
+ "splashss2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "spotlightss2": {
+  "priority": 3
+ },
+ "stampede": {
+  "target": "randomNormal"
+ },
+ "stardash": {
+  "priority": 1
+ },
+ "stargaze": {
+  "target": "self",
+  "accuracy": true
+ },
+ "stormshield": {
+  "target": "self",
+  "priority": 4,
+  "accuracy": true
+ },
+ "strafe": {
+  "priority": 1
+ },
+ "subzerostorm": {
+  "target": "all",
+  "accuracy": true
+ },
+ "surgingblow": {
+  "priority": 1
+ },
+ "swear": {
+  "accuracy": true
+ },
+ "sweetscentss2": {
+  "target": "allAdjacentFoes"
+ },
+ "swiftss2": {
+  "target": "allAdjacentFoes"
+ },
+ "swoopattack": {
+  "priority": 2
+ },
+ "swordsdancess2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "tailglowss2": {
+  "target": "self",
+  "accuracy": true
+ },
+ "teatimess2": {
+  "target": "all",
+  "accuracy": true
+ },
+ "tidalshift": {
+  "target": "self",
+  "accuracy": true
+ },
+ "tornado": {
+  "target": "allAdjacentFoes"
+ },
+ "unexpected": {
+  "accuracy": true
+ },
+ "uproarss2": {
+  "target": "randomNormal"
+ },
+ "vanish": {
+  "accuracy": true
+ },
+ "vexingvines": {
+  "target": "all",
+  "accuracy": true
+ },
+ "vibrantdance": {
+  "target": "normal"
+ },
+ "waterwhip": {
+  "priority": -6
+ },
+ "weaponmastery": {
+  "target": "self",
+  "accuracy": true
+ },
+ "wildimagination": {
+  "target": "allies",
+  "accuracy": true
+ },
+ "wishss2": {
+  "target": "self",
+  "accuracy": true
+ }
+}
