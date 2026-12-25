@@ -1758,7 +1758,18 @@ export function getSpriteSettings(): { set: SpriteSet; animated: boolean } {
   }
 }
 
-function spriteFolderForSet(set: SpriteSet, shiny: boolean, back: boolean, useAni: boolean): string | null {
+// Species whose painted HOME art is the default look instead of the Gen 5 pixel sprites (the Silkweave family).
+// Unlike other species, these have HOME back views too. An explicit setOverride still wins.
+const HOME_ART_SPECIES = new Set([
+  'silkbit', 'tensilk', 'arbaloom', 'triarac', 'slingloom', 'loomlet', 'bolaselle', 'ogranet', 'hatchit', 'bastilid',
+  'pursnare', 'skimlet', 'bellubble', 'pipounce', 'portiarch', 'myrmidot', 'petalurk',
+  'petalurkbuttercup', 'petalurkcherry', 'petalurkautumn',
+]);
+function usesHomeArt(speciesId: string): boolean {
+  return HOME_ART_SPECIES.has(normalizeName(speciesId));
+}
+
+function spriteFolderForSet(set: SpriteSet, shiny: boolean, back: boolean, useAni: boolean, homeBack = false): string | null {
   if (set === 'gen5') {
     if (useAni) {
       if (back) return shiny ? 'ani-back-shiny' : 'ani-back';
@@ -1768,7 +1779,7 @@ function spriteFolderForSet(set: SpriteSet, shiny: boolean, back: boolean, useAn
     return shiny ? 'gen5-shiny' : 'gen5';
   }
   if (set === 'home') {
-    if (back) return null;
+    if (back) return homeBack ? (shiny ? 'home-back-shiny' : 'home-back') : null;
     return shiny ? 'home-shiny' : 'home';
   }
   if (set === 'gen1') {
@@ -1812,11 +1823,12 @@ function toAscii(s: string): string {
 
 export function spriteUrl(speciesId: string, shiny = false, options?: { base?: string, setOverride?: SpriteSet, cosmetic?: string, back?: boolean, forceStatic?: boolean }) {
   const settings = getSpriteSettings();
-  const chosen = options?.setOverride ?? settings.set;
+  const homeArt = usesHomeArt(speciesId);
+  const chosen = options?.setOverride ?? (homeArt ? 'home' : settings.set);
   const useAni = !options?.forceStatic && settings.animated && chosen === 'gen5';
   // Construct folder and extension
   const folder =
-    spriteFolderForSet(chosen, shiny, !!options?.back, useAni) ||
+    spriteFolderForSet(chosen, shiny, !!options?.back, useAni, homeArt) ||
     spriteFolderForSet('gen5', shiny, !!options?.back, useAni) ||
     spriteFolderForSet('home', shiny, false, false) ||
     'gen5';
@@ -2476,6 +2488,7 @@ export function iconUrl(speciesId: string, options?: { base?: string }) {
     return `https://play.pokeathlon.com/sprites/fangame-sprites/${fgTag}/iconsprites/${normalizeName(speciesId)}.${fgIconExt}`;
   }
   const base = normalizeBaseUrl(options?.base) || getPreferredSpriteBase();
+  if (usesHomeArt(speciesId)) return `${base}/home/${toSpriteId(speciesId)}.png`;
   return `${base}/gen5icons/${normalizeName(speciesId)}.png`;
 }
 
@@ -2488,6 +2501,9 @@ export function iconUrlWithFallback(speciesId: string, onError: (nextUrl: string
   if (fgTag) {
     const fgIconExt = (fgTag === 'uranium' || fgTag === 'mariomon') ? 'gif' : 'png';
     candidates.push(`https://play.pokeathlon.com/sprites/fangame-sprites/${fgTag}/iconsprites/${id}.${fgIconExt}`);
+  }
+  if (usesHomeArt(speciesId)) {
+    for (const b of bases) candidates.push(`${b}/home/${toSpriteId(speciesId)}.png`);
   }
   // Try gen5icons across all bases
   for (const b of bases) candidates.push(`${b}/gen5icons/${id}.png`);
@@ -2513,7 +2529,8 @@ export function spriteUrlWithFallback(
   const shiny = !!options?.shiny;
   const back = !!options?.back;
   const settings = getSpriteSettings();
-  const chosen = options?.setOverride ?? settings.set;
+  const homeArt = usesHomeArt(speciesId);
+  const chosen = options?.setOverride ?? (homeArt ? 'home' : settings.set);
   const useAni = settings.animated && chosen === 'gen5';
   const idListRaw = spriteIdCandidates(speciesId, options?.cosmetic);
   const idList = shiny ? expandSpriteIdsForShiny(idListRaw) : idListRaw;
@@ -2521,7 +2538,7 @@ export function spriteUrlWithFallback(
   // Candidate folders by priority
   const folders: string[] = [];
   const addFolder = (set: SpriteSet) => {
-    const f = spriteFolderForSet(set, shiny, back, settings.animated && set === 'gen5');
+    const f = spriteFolderForSet(set, shiny, back, settings.animated && set === 'gen5', homeArt);
     if (f && !folders.includes(f)) folders.push(f);
   };
   addFolder(chosen);

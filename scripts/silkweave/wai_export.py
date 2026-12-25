@@ -6,7 +6,7 @@ species' 'design' sprite set with its back view and colour-changer shinies). For
 background and its pale ground shadow, flood-filled from the edges, so white inside the dark outline stays), trimmed, centred
 and fitted to the HOME folders' 192x192 RGBA:
     sprites/home/<id>.png  home-shiny/   (+ sprites/index.json; home-back/ and home-back-shiny/ with --backs)
-The 96x96 gen5 / animated sets stay the default; HOME is another set in the sprite picker. A design without a colour-changer
+The app shows this HOME set by default for the family (HOME_ART_SPECIES in adapter.ts); the 96x96 sets stay in the picker. A design without a colour-changer
 shiny yet gets one here from the same colour changer and hue My AI uses (pokemon_battle_sprites.shiny_variant).
 
     python -B scripts/silkweave/wai_export.py <world json> [--media <Generated Media dir>] [--check]
@@ -36,6 +36,9 @@ ENCLOSED_BACKGROUND = {
     '5f1290775b9b4336931b757b54361899.png',   # Loomlet back
     '73e040f1927543d3a8807f68b22136c8.png',   # Arbaloom back
 }
+
+# Drawn by hand (arbaloom_home.py), not by My AI: an export must not put the old painting back.
+HAND_DRAWN = {'arbaloom'}
 
 
 def cutout(raw, enclosed=False):
@@ -152,6 +155,8 @@ def design_rows(world):
     store = (world.get('pokemon') or {}).get('custom_sprites') or {}
     out = {}
     for sid in look_ids():
+        if sid in HAND_DRAWN:
+            continue
         key = sid.replace('-', '')
         row = next((r for r in store.get(key) or [] if isinstance(r, dict) and r.get('id') == 'design'), None)
         if row:
