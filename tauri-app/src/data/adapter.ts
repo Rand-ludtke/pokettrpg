@@ -695,9 +695,13 @@ export const IFD_CDN_BASE = 'https://ifd-spaces.sfo2.cdn.digitaloceanspaces.com'
 let gNatToIfd: Record<number, number> = {};
 let gNatToIfdLoaded = false;
 
-/** Convert a national dex number to the corresponding IFD dex number. */
-function natToIfdNum(natNum: number): number {
-  return gNatToIfd[natNum] ?? natNum;
+/**
+ * Convert a national dex number to the corresponding IFD dex number.
+ * Undefined when Infinite Fusion doesn't have that Pokemon: past #251 the two dexes disagree on every
+ * number, so reusing the national one would show a different Pokemon (national 401 Kricketot is IFD's Roselia).
+ */
+export function natToIfdNum(natNum: number): number | undefined {
+  return gNatToIfd[natNum] ?? (natNum >= 1 && natNum <= 251 ? natNum : undefined);
 }
 
 /** Load the national→IFD mapping file (call once at startup). */
@@ -722,6 +726,7 @@ async function loadIfdMapping(): Promise<void> {
 export function ifdCdnFusionCandidates(headNum: number, bodyNum: number): string[] {
   const ifdHead = natToIfdNum(headNum);
   const ifdBody = natToIfdNum(bodyNum);
+  if (ifdHead === undefined || ifdBody === undefined) return [];
   const stem = `${ifdHead}.${ifdBody}`;
   const alphas = Array.from({ length: 8 }, (_, i) => String.fromCharCode(97 + i));
   return [
@@ -1941,13 +1946,9 @@ function spriteIdCandidates(speciesName: string, cosmetic?: string): string[] {
   // Delta's own high dex number (40001+) should be tried before base species fallback
   const dexNum = gNameToNum?.[normalizeName(speciesName)];
   if (Number.isFinite(dexNum) && dexNum !== 0) {
-    // Backend BaseSprites use IFDex numbering, so convert nat→ifd for the numeric ID.
-    const ifdNum = natToIfdNum(Math.trunc(dexNum));
-    const numericId = String(ifdNum);
-    pushId(numericId);
-    // Also push the national dex number if different (for Showdown/PS sprite packs that use national)
-    const natId = String(Math.trunc(dexNum));
-    if (natId !== numericId) pushId(natId);
+    // BaseSprites files are named by national dex number (scripts/fix-if-sprite-names.mjs keeps them so).
+    // Don't look them up by IFD number: IFD's 319 is Chimchar but the file 319.png is Sharpedo.
+    pushId(String(Math.trunc(dexNum)));
   }
   // Delta forms: try base species sprite as last resort if a dedicated file is missing.
   const deltaBaseName = String(speciesName || '')
@@ -1960,10 +1961,7 @@ function spriteIdCandidates(speciesName: string, cosmetic?: string): string[] {
     pushId(normalizeName(toAscii(deltaBaseName)));
     const deltaDexNum = gNameToNum?.[normalizeName(deltaBaseName)];
     if (Number.isFinite(deltaDexNum) && deltaDexNum !== 0) {
-      const deltaIfdNum = natToIfdNum(Math.trunc(deltaDexNum));
-      pushId(String(deltaIfdNum));
-      const deltaNatId = String(Math.trunc(deltaDexNum));
-      if (deltaNatId !== String(deltaIfdNum)) pushId(deltaNatId);
+      pushId(String(Math.trunc(deltaDexNum)));
     }
   }
   // Wylin regional formes: "Wylin Gardevoir" → sprite file is "gardevoir-wylin.png"
@@ -2414,8 +2412,8 @@ export async function listPokemonSpriteOptions(
   // IFD CDN custom sprites for regular (non-fusion) Pokemon.
   // These live at /custom/{ifdNum}.png, /custom/{ifdNum}a.png, etc.
   const ifdRegularNum = nameToDexNum(speciesName);
-  if (Number.isFinite(ifdRegularNum) && ifdRegularNum && ifdRegularNum > 0) {
-    const ifdNum = natToIfdNum(ifdRegularNum);
+  const ifdNum = ifdRegularNum ? natToIfdNum(ifdRegularNum) : undefined;
+  if (ifdNum !== undefined) {
     const alphas = Array.from({ length: 8 }, (_, i) => String.fromCharCode(97 + i));
     const ifdCandidates = [`${ifdNum}`, ...alphas.map(a => `${ifdNum}${a}`)];
     for (const suffix of ifdCandidates) {
