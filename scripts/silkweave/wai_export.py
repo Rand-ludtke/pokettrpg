@@ -39,6 +39,9 @@ ENCLOSED_BACKGROUND = {
 
 # Drawn by hand (arbaloom_home.py), not by My AI: an export must not put the old painting back.
 HAND_DRAWN = {'arbaloom'}
+# Only the back is drawn by hand (backs_home.py), because the painted one showed the spider's face.
+HAND_DRAWN_BACKS = {'triarac', 'slingloom', 'bolaselle', 'ogranet', 'hatchit', 'bastilid', 'skimlet', 'bellubble', 'pipounce', 'portiarch', 'myrmidot',
+                    'petalurk', 'petalurk-buttercup', 'petalurk-cherry', 'petalurk-autumn'}
 
 
 def cutout(raw, enclosed=False):
@@ -177,9 +180,9 @@ def export(world_path, media, check=False, backs=False):
     world = json.loads(Path(world_path).read_text(encoding='utf-8'))
     rows = design_rows(world)
     report = {'painted': sorted(rows), 'missing': [s for s in look_ids() if s not in rows], 'written': 0, 'incomplete': []}
-    views = FOLDERS if backs else FRONTS
     for sid, row in rows.items():
-        if backs and (row.get('back_pending') or row.get('back') in (None, row.get('front'))):
+        views = FOLDERS if backs and sid not in HAND_DRAWN_BACKS else FRONTS
+        if views is FOLDERS and (row.get('back_pending') or row.get('back') in (None, row.get('front'))):
             report['incomplete'].append(sid + ' (back not painted yet)')
             continue
         files = {v: row.get(v) for v in views}
