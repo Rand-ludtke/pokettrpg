@@ -63,6 +63,26 @@
   </div>
   <div id="emulator-root"></div>
   <script>
+    // Keep the Game Corner silent. Everything the emulator sends to the speakers goes
+    // through a zero-volume gain instead, so its saved volume settings can't unmute it.
+    (() => {
+      const mutedOutputs = new WeakMap();
+      const connect = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function (target, ...rest) {
+        if (!(target instanceof AudioDestinationNode)) return connect.call(this, target, ...rest);
+        let mutedOutput = mutedOutputs.get(target);
+        if (!mutedOutput) {
+          mutedOutput = target.context.createGain();
+          mutedOutput.gain.value = 0;
+          connect.call(mutedOutput, target);
+          mutedOutputs.set(target, mutedOutput);
+        }
+        connect.call(this, mutedOutput, ...rest);
+        return target;
+      };
+    })();
+  </script>
+  <script>
     (() => {
       const booting = document.getElementById('booting');
       const root = document.getElementById('emulator-root');
