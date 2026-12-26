@@ -7,10 +7,21 @@ from __future__ import annotations
 
 import os
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
-LOCAL_FILE = Path(__file__).with_name("pi-password.local.txt")
+def _local_file() -> Path:
+    """Next to this file or, in a git worktree, in the main checkout, so the password is stored only once."""
+    here = Path(__file__).with_name("pi-password.local.txt")
+    if here.exists():
+        return here
+    git = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=here.parent, capture_output=True, text=True)
+    main = Path(git.stdout.strip()).parent / "scripts" / here.name
+    return main if git.returncode == 0 and main.exists() else here
+
+
+LOCAL_FILE = _local_file()
 
 
 def _load() -> str:
