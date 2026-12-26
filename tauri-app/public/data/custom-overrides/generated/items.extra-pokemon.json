@@ -6,5 +6,65 @@
     "isNonstandard": "Custom",
     "desc": "An eternal-ice shard held by a Pokemon. The holder's Ice-type attacks have their Base Power raised by 20.",
     "shortDesc": "Holder's Ice-type moves: +20 Base Power."
+  },
+  "arbaloomite": {
+    "name": "Arbaloomite",
+    "spritenum": 613,
+    "megaStone": "Arbaloom-Mega",
+    "megaEvolves": "Arbaloom",
+    "itemUser": [
+      "Arbaloom"
+    ],
+    "num": -22201,
+    "gen": 9,
+    "isNonstandard": "Custom",
+    "desc": "If held by an Arbaloom, this item allows it to Mega Evolve in battle.",
+    "shortDesc": "If held by an Arbaloom, this item allows it to Mega Evolve in battle.",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAABS0lEQVR4nO2UsUoDQRCGv4gYCClETwRFMWBCKmGLkMIiIFylwUYIeQVLXyAIItaayi4gXqOdsUllZ7dVComg1TUeCEFOkiJnES5evMtmFWw0fzc7s/vNPwwLE/15xXQLhRBeMJZSat2d1n3YqlewLk8xd9Zp3DwC/fNxIGVSCOFZ9Qor85u8vkmeX64ASMTTJOJpAMrbh0rIlM7jiRmD5TmTtYU9ANxOC7fTwnf2dXxagHEKQlSKBPjdA9i1Em7Xwe06vF+fhCCgdqHlwK6VsGslAJrV+6Gc0779voOgvEx+KN7aMEKQHwGMZBaAXiaPt5gKQaJqtQFSyphZKA/iXq4YcvLQdADILh1gFsojV1U5omBnUU58iEojAb4LI5n9HFeuCMBFu1+zax4ruweNv8hfv8adBcDZ+T6rqVmqR0+DRlT3f/2zm+gf6AN7a3+5hJM4PAAAAABJRU5ErkJggg=="
+  },
+  "slingloomite": {
+    "name": "Slingloomite",
+    "spritenum": 596,
+    "megaStone": "Slingloom-Mega",
+    "megaEvolves": "Slingloom",
+    "itemUser": [
+      "Slingloom"
+    ],
+    "num": -22202,
+    "gen": 9,
+    "isNonstandard": "Custom",
+    "desc": "If held by a Slingloom, this item allows it to Mega Evolve in battle.",
+    "shortDesc": "If held by a Slingloom, this item allows it to Mega Evolve in battle.",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAABRklEQVR4nO2UMUvDQBTH/xVBEAU/QO1iFQdpuKlK7ahrJwc/QD6BUzZngw5qtyKIoLNzVi8gVG61m0SECpHaDhdIsc8hpKQmMWfARfvf3t2797v/3b0DpvrzKqgmMsYoGgshlNbOqhZuWhxP5+vY31nCjfUOE8G4Kii1uO1K6vsfRC+XRLxCxCvkPJ6S7UqyXUlfneUrHioHZCavu+W3FopuKzMvEcAYo6bFAQCeoWEwHGEwHOH1xIxBgOB+0lwoOfAMDZ6hAQCuzP7E3FZn8+cOourV9Yl4d2UxBskFKM4HL7i3rUOW6zFIUq4yQAhRaNSq47i7dxxz8tDxAADPrI1GrZraD98eUXRnSU5CSG4xxsiRPjnSH7/57sEGXR+WqH2xSo70Mxsts83DArf8HgBwd1TGWmkO+tkCgOyv4tc/u6n+gT4Bdvy4L1ry/r0AAAAASUVORK5CYII="
+  },
+  "ogranetite": {
+    "name": "Ogranetite",
+    "spritenum": 628,
+    "megaStone": "Ogranet-Mega",
+    "megaEvolves": "Ogranet",
+    "itemUser": [
+      "Ogranet"
+    ],
+    "num": -22203,
+    "gen": 9,
+    "isNonstandard": "Custom",
+    "desc": "If held by an Ogranet, this item allows it to Mega Evolve in battle.",
+    "shortDesc": "If held by an Ogranet, this item allows it to Mega Evolve in battle.",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAABR0lEQVR4nGNgGAXDHjASq9DQ0PA/Mv/8+fNE6SWoCGbw1pXTGToywxmsVQQYjt75wHD4nRBJFuE0/NmtE/9/fvv4/8buhf9Xpuv/X5mu///Egpr/z26d+P/s1on/6D4jy3AYIMcSJnJ99/D4ZoZHx7YQVIfVAkNDw/9bV05nYGBgYGDbZcvw6/snhl/fPzGof+3FsISBARI/uHxBlA/YdtkysO2yZWBgYGDgFPmIIne4N510HyCDz6K+KHxfUz4MS8iygEdIhoGBgYHhi6gvw09ePQxLsKkl2oLz588z2rsiXP5ONgfDJ/def2dgYGBg8GzdymDv6oszP+ANImSXYfMJzBKygaGh4f9Pb578//TmCTzN/9+g9z/PWf5/e5Da/09vnhDMaEQXFQd3Q5JkTbg1gyQ/O8Oq+9wMDAyEiwqaF3ajYAQAALGvrlrGq72hAAAAAElFTkSuQmCC"
+  },
+  "bastilidite": {
+    "name": "Bastilidite",
+    "spritenum": 621,
+    "megaStone": "Bastilid-Mega",
+    "megaEvolves": "Bastilid",
+    "itemUser": [
+      "Bastilid"
+    ],
+    "num": -22204,
+    "gen": 9,
+    "isNonstandard": "Custom",
+    "desc": "If held by a Bastilid, this item allows it to Mega Evolve in battle.",
+    "shortDesc": "If held by a Bastilid, this item allows it to Mega Evolve in battle.",
+    "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAABWklEQVR4nO2UP0tCYRSHH1uCTAcLF2txC6V4G4wgmlJRlIYQqqGGogja+goNfYDAWYJsT4hqviBGXDQHP4DULSRCUNvehrhy5eq9N6Gl/G3n/XOe8zu874GR/rxcTg8KIaQxVlXV0d0xJ4mFEDKby+MOBAmtreMOBLvrdvctq9ATzwVnUR7LXBbuAIgshInMhwE42t2ydDPQgTG51z1BYnWZ7VQMgFK5SqlSBSCby5va5whgJyPESn0BevUAHSVDs9Wm2Wqz+HlqgoC1C0cOOkqGjpIBIOYp9OydX1z93IFRH554Txxb8psgQwFm/NPfgMk47fGQCdLvrGOAqqqudCLajd98eyYn76/PAJydHJNORAc+VcsWGSvr50SHDC0hhKxrDVnXGrJYqclipSa126RcSW3I5M6BrGsN299sO0/0BNc39wBs7h/i9U3x8vQA2M+kXx92I/0DfQErSYpgfKWmUgAAAABJRU5ErkJggg=="
   }
 }

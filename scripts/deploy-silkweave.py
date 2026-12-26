@@ -1,5 +1,5 @@
 """
-Deploy the Silkweave family (17 spider Pokemon + Petalurk's seasonal forms) to the Pi.
+Deploy the Silkweave family (17 spider Pokemon, Petalurk's seasonal forms and the Mega Evolutions) to the Pi.
 
     python scripts/deploy-silkweave.py            (asks for the Pi password; nothing is stored)
     python scripts/deploy-silkweave.py --check    (connect and compare only, upload nothing)
@@ -36,6 +36,7 @@ REMOTE = "/home/randl/pokettrpg"
 SPECIES = ["silkbit", "tensilk", "arbaloom", "triarac", "slingloom", "loomlet", "bolaselle", "ogranet", "hatchit", "bastilid",
            "pursnare", "skimlet", "bellubble", "pipounce", "portiarch", "myrmidot", "petalurk"]
 LOOKS = SPECIES + ["petalurk-buttercup", "petalurk-cherry", "petalurk-autumn"]
+MEGA_LOOKS = ["arbaloom-mega", "slingloom-mega", "ogranet-mega", "bastilid-mega"]     # painted HOME set only
 SPRITE_FOLDERS = ["gen5", "gen5-back", "gen5-shiny", "gen5-back-shiny", "ani", "ani-back", "ani-shiny", "ani-back-shiny"]
 
 FILES = [
@@ -43,6 +44,7 @@ FILES = [
     "tauri-app/public/data/custom-overrides/generated/pokedex.extra-pokemon.json",
     "tauri-app/public/data/custom-overrides/generated/learnsets.extra-pokemon.json",
     "tauri-app/public/data/custom-overrides/generated/moves.extra-pokemon.json",
+    "tauri-app/public/data/custom-overrides/generated/items.extra-pokemon.json",
     "pokemonttrpg-backend/data/customdex.json",
     "pokemonttrpg-backend/dist/sync-ps-engine.js",
     "pokemonttrpg-backend/dist/data/silkweave-handlers.js",
@@ -53,14 +55,18 @@ FILES = [
     "tauri-app/public/vendor/showdown/data/pokedex.js",
     "tauri-app/public/vendor/showdown/data/moves.js",
     "tauri-app/public/vendor/showdown/data/abilities.js",
+    "tauri-app/public/vendor/showdown/data/items.json",
+    "tauri-app/public/vendor/showdown/data/items.js",
     "tauri-app/public/vendor/showdown/sprites/index.json",
-] + [
+]
+DATA_COUNT = len(FILES)
+FILES += [
     "tauri-app/public/vendor/showdown/sprites/%s/%s.%s" % (folder, look, "gif" if folder.startswith("ani") else "png")
     for folder in SPRITE_FOLDERS for look in LOOKS
 ]
 # The WAI-illustrious designs (scripts/silkweave/wai_export.py), the HOME set: whichever have been exported so far.
 HOME_FOLDERS = ["home", "home-shiny", "home-back", "home-back-shiny"]
-FILES += [f for f in ("tauri-app/public/vendor/showdown/sprites/%s/%s.png" % (folder, look) for folder in HOME_FOLDERS for look in LOOKS)
+FILES += [f for f in ("tauri-app/public/vendor/showdown/sprites/%s/%s.png" % (folder, look) for folder in HOME_FOLDERS for look in LOOKS + MEGA_LOOKS)
           if (LOCAL / f).is_file()]
 
 
@@ -91,13 +97,13 @@ def main():
     sftp = ssh.open_sftp()
 
     remote_sums = {}
-    listing = run(ssh, "cd %s && sha256sum %s 2>/dev/null" % (q(REMOTE), " ".join(q(f) for f in FILES[:15])))
+    listing = run(ssh, "cd %s && sha256sum %s 2>/dev/null" % (q(REMOTE), " ".join(q(f) for f in FILES[:DATA_COUNT])))
     for line in listing.splitlines():
         parts = line.split(None, 1)
         if len(parts) == 2:
             remote_sums[parts[1].strip()] = parts[0]
-    changed = [f for f in FILES[:15] if remote_sums.get(f) != sha(LOCAL / f)]
-    print("Data/engine files differing from the Pi: %d of 15" % len(changed))
+    changed = [f for f in FILES[:DATA_COUNT] if remote_sums.get(f) != sha(LOCAL / f)]
+    print("Data/engine files differing from the Pi: %d of %d" % (len(changed), DATA_COUNT))
     for f in changed:
         print("   ", f)
     if check_only:
@@ -117,7 +123,7 @@ def main():
     run(ssh, "mkdir -p " + " ".join(q(d) for d in dirs))
     for i, f in enumerate(FILES, 1):
         sftp.put(str(LOCAL / f), "%s/%s" % (REMOTE, f))
-        if i <= 15 or i % 40 == 0 or i == len(FILES):
+        if i <= DATA_COUNT or i % 40 == 0 or i == len(FILES):
             print("Uploaded %d/%d %s" % (i, len(FILES), f))
     sftp.close()
 

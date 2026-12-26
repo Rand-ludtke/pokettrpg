@@ -54024,6 +54024,13 @@
     "eggGroups": [
       "Bug"
     ],
+    "otherFormes": [
+      "Arbaloom-Mega"
+    ],
+    "formeOrder": [
+      "Arbaloom",
+      "Arbaloom-Mega"
+    ],
     "tier": "Custom",
     "isNonstandard": "Custom",
     "tags": [
@@ -54136,6 +54143,13 @@
     "evoItem": "Thunder Stone",
     "eggGroups": [
       "Bug"
+    ],
+    "otherFormes": [
+      "Slingloom-Mega"
+    ],
+    "formeOrder": [
+      "Slingloom",
+      "Slingloom-Mega"
     ],
     "tier": "Custom",
     "isNonstandard": "Custom",
@@ -54308,6 +54322,13 @@
     "eggGroups": [
       "Bug"
     ],
+    "otherFormes": [
+      "Ogranet-Mega"
+    ],
+    "formeOrder": [
+      "Ogranet",
+      "Ogranet-Mega"
+    ],
     "tier": "Custom",
     "isNonstandard": "Custom",
     "tags": [
@@ -54424,6 +54445,13 @@
     "evoItem": "Metal Coat",
     "eggGroups": [
       "Bug"
+    ],
+    "otherFormes": [
+      "Bastilid-Mega"
+    ],
+    "formeOrder": [
+      "Bastilid",
+      "Bastilid-Mega"
     ],
     "tier": "Custom",
     "isNonstandard": "Custom",
@@ -54858,5 +54886,193 @@
     ],
     "family": "Silkweave",
     "branch": "Camouflage"
+  },
+  "arbaloommega": {
+    "num": 3103,
+    "name": "Arbaloom-Mega",
+    "baseSpecies": "Arbaloom",
+    "forme": "Mega",
+    "types": [
+      "Bug",
+      "Dark"
+    ],
+    "baseStats": {
+      "hp": 75,
+      "atk": 165,
+      "def": 125,
+      "spa": 65,
+      "spd": 105,
+      "spe": 85
+    },
+    "abilities": {
+      "0": "Siege Engine"
+    },
+    "heightm": 2.4,
+    "weightkg": 61,
+    "color": "Green",
+    "eggGroups": [
+      "Bug"
+    ],
+    "requiredItem": "Arbaloomite",
+    "isMega": true,
+    "changesFrom": "Arbaloom",
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Retaliation Pok\u00e9mon",
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Mega Evolution has turned its whole body into a ballista. Its forelegs are the bow, twisted silk at its shoulders drives them, and a silk-wrapped bolt lies loaded along its back.",
+      "Every blow it takes winds the springs tighter. Whoever struck it is always the first target."
+    ],
+    "family": "Silkweave",
+    "branch": "Tension"
+  },
+  "slingloommega": {
+    "num": 3105,
+    "name": "Slingloom-Mega",
+    "baseSpecies": "Slingloom",
+    "forme": "Mega",
+    "types": [
+      "Bug",
+      "Electric"
+    ],
+    "baseStats": {
+      "hp": 65,
+      "atk": 55,
+      "def": 70,
+      "spa": 165,
+      "spd": 100,
+      "spe": 165
+    },
+    "abilities": {
+      "0": "Overdraw"
+    },
+    "heightm": 1.6,
+    "weightkg": 20.4,
+    "color": "Yellow",
+    "eggGroups": [
+      "Bug"
+    ],
+    "requiredItem": "Slingloomite",
+    "isMega": true,
+    "changesFrom": "Slingloom",
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Launch Pok\u00e9mon",
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "Its front legs have grown into the prongs of a giant slingshot, strung with bands of pure lightning. It has been seen launching itself across an entire valley.",
+      "The coils on its forelegs hum louder the further it pulls back. When the humming stops, it is already gone."
+    ],
+    "family": "Silkweave",
+    "branch": "Tension"
+  },
+  "ogranetmega": {
+    "num": 3108,
+    "name": "Ogranet-Mega",
+    "baseSpecies": "Ogranet",
+    "forme": "Mega",
+    "types": [
+      "Bug",
+      "Dark"
+    ],
+    "baseStats": {
+      "hp": 75,
+      "atk": 165,
+      "def": 85,
+      "spa": 55,
+      "spd": 100,
+      "spe": 140
+    },
+    "abilities": {
+      "0": "Dragnet"
+    },
+    "heightm": 2.9,
+    "weightkg": 48.5,
+    "color": "Brown",
+    "eggGroups": [
+      "Bug"
+    ],
+    "requiredItem": "Ogranetite",
+    "isMega": true,
+    "changesFrom": "Ogranet",
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Net Caster Pok\u00e9mon",
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "It carries a net wide enough to cover a clearing. Nothing that brushes against the silk has ever been known to leave.",
+      "Its eyes have swollen until they fill its face. It can count the hairs on a Pok\u00e9mon moving through total darkness."
+    ],
+    "family": "Silkweave",
+    "branch": "Web tools"
+  },
+  "bastilidmega": {
+    "num": 3110,
+    "name": "Bastilid-Mega",
+    "baseSpecies": "Bastilid",
+    "forme": "Mega",
+    "types": [
+      "Bug",
+      "Steel"
+    ],
+    "baseStats": {
+      "hp": 90,
+      "atk": 125,
+      "def": 200,
+      "spa": 40,
+      "spd": 140,
+      "spe": 25
+    },
+    "abilities": {
+      "0": "Portcullis"
+    },
+    "heightm": 3.1,
+    "weightkg": 412,
+    "color": "Gray",
+    "eggGroups": [
+      "Bug"
+    ],
+    "requiredItem": "Bastilidite",
+    "isMega": true,
+    "changesFrom": "Bastilid",
+    "tier": "Custom",
+    "isNonstandard": "Custom",
+    "tags": [
+      "Custom",
+      "Silkweave"
+    ],
+    "category": "Bastion Pok\u00e9mon",
+    "genderRatio": {
+      "M": 0.5,
+      "F": 0.5
+    },
+    "dexEntries": [
+      "The plate on its back has become a fortress gate ringed with battlements, and its forelegs end in tower shields. Whole colonies shelter behind it.",
+      "Anything that rams the gate finds the bars dropping behind it. It has never been moved from a post it chose to hold."
+    ],
+    "family": "Silkweave",
+    "branch": "Concealed traps"
   }
 }

@@ -331,8 +331,39 @@ ABILITIES = [
          desc='The first super-effective damaging move this Pokemon takes after entering battle deals 25% less damage. Only the first strike of a multi-hit move is reduced.'),
     dict(id='blossomambush', name='Blossom Ambush', short='First hit on a target that has not moved: 1.3x.',
          desc='Once per entry, this Pokemon\'s first damaging move against a target that has not yet acted this turn has 1.3x power. (The bible\'s twin of Thread Ambush.)'),
+    # the Mega Evolutions' abilities
+    dict(id='siegeengine', name='Siege Engine', short='Hit by a foe\'s attack: next attack 1.5x.',
+         desc='When a foe\'s attack damages this Pokemon, its ballista winds up and its next damaging move is 50% stronger. Cannot stack; lost on switching out.'),
+    dict(id='overdraw', name='Overdraw', short='Damaging moves 1.3x vs a slower target.',
+         desc='This Pokemon\'s damaging moves have 1.3x power against a target with a lower current Speed. Ignores priority and Trick Room ordering.'),
+    dict(id='dragnet', name='Dragnet', short='Attacks trap the target; 1.2x vs a trapped target.',
+         desc='A target damaged by this Pokemon\'s attacks cannot switch out while this Pokemon stays in (Ghost types and Shed Shell escape). Its damaging moves have 1.2x power against a trapped target.'),
+    dict(id='portcullis', name='Portcullis', short='Contact hits taken: 0.75x and the attacker loses 1 Speed.',
+         desc='Contact moves deal 25% less damage to this Pokemon, and a Pokemon that hits it with one has its Speed lowered by 1 stage.'),
 ]
 ABILITY_NAMES = {a['name'] for a in ABILITIES}
+
+# ---------------------------------------------------------------- Mega Evolutions
+# Each one exaggerates what its base form is built around. +100 base stats, HP unchanged. `icon` is the stone's look:
+# (glass, stripe, second colour); `spritenum` is the nearest official stone, for the battle client's icon sheet.
+MEGAS = [
+    dict(id='arbaloommega', base='arbaloom', name='Arbaloom-Mega', types=['Bug', 'Dark'], stats=(75, 165, 125, 65, 105, 85),
+         ability='Siege Engine', height=2.4, weight=61.0, color='Green', stone='Arbaloomite', spritenum=613, icon=('#d8e6b0', '#c4d866', '#db9a42'),
+         entries=['Mega Evolution has turned its whole body into a ballista. Its forelegs are the bow, twisted silk at its shoulders drives them, and a silk-wrapped bolt lies loaded along its back.',
+                  'Every blow it takes winds the springs tighter. Whoever struck it is always the first target.']),
+    dict(id='slingloommega', base='slingloom', name='Slingloom-Mega', types=['Bug', 'Electric'], stats=(65, 55, 70, 165, 100, 165),
+         ability='Overdraw', height=1.6, weight=20.4, color='Yellow', stone='Slingloomite', spritenum=596, icon=('#c6ecf6', '#ffc52e', '#e8732c'),
+         entries=['Its front legs have grown into the prongs of a giant slingshot, strung with bands of pure lightning. It has been seen launching itself across an entire valley.',
+                  'The coils on its forelegs hum louder the further it pulls back. When the humming stops, it is already gone.']),
+    dict(id='ogranetmega', base='ogranet', name='Ogranet-Mega', types=['Bug', 'Dark'], stats=(75, 165, 85, 55, 100, 140),
+         ability='Dragnet', height=2.9, weight=48.5, color='Brown', stone='Ogranetite', spritenum=628, icon=('#e6dac8', '#a9672f', '#ffb02e'),
+         entries=['It carries a net wide enough to cover a clearing. Nothing that brushes against the silk has ever been known to leave.',
+                  'Its eyes have swollen until they fill its face. It can count the hairs on a Pokémon moving through total darkness.']),
+    dict(id='bastilidmega', base='bastilid', name='Bastilid-Mega', types=['Bug', 'Steel'], stats=(90, 125, 200, 40, 140, 25),
+         ability='Portcullis', height=3.1, weight=412.0, color='Gray', stone='Bastilidite', spritenum=621, icon=('#c8d2d8', '#5c7580', '#e8b94a'),
+         entries=['The plate on its back has become a fortress gate ringed with battlements, and its forelegs end in tower shields. Whole colonies shelter behind it.',
+                  'Anything that rams the gate finds the bars dropping behind it. It has never been moved from a post it chose to hold.']),
+]
 
 # ---------------------------------------------------------------- learnsets (the bible's tables)
 # Level 0 = learned on evolution ("Evo" in the bible).
