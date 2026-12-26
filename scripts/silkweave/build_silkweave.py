@@ -5,14 +5,17 @@
     python -B scripts/silkweave/build_silkweave.py all
 
 Source of truth: silkweave_data.py (the owner's design bible). Files written:
-  tauri-app/public/vendor/showdown/data/{pokedex,learnsets,moves,abilities}.json and {pokedex,moves,abilities}.js
-  tauri-app/public/data/custom-overrides/generated/{extra-pokemon,pokedex.extra-pokemon,learnsets.extra-pokemon,moves.extra-pokemon}.json
+  tauri-app/public/vendor/showdown/data/{pokedex,learnsets,moves,abilities,items}.json and {pokedex,moves,abilities,items}.js
+  tauri-app/public/data/custom-overrides/generated/{extra-pokemon,pokedex.extra-pokemon,learnsets.extra-pokemon,moves.extra-pokemon,
+    items.extra-pokemon}.json
   pokemonttrpg-backend/data/customdex.json (species + moves; abilities live in dist/data/silkweave-handlers.js with their code)
   tauri-app/public/vendor/showdown/sprites/{gen5,gen5-back,gen5-shiny,gen5-back-shiny,ani,ani-back,ani-shiny,ani-back-shiny}/
   tauri-app/public/vendor/showdown/sprites/index.json (the folder index)
 """
 from __future__ import annotations
 
+import base64
+import io
 import json
 import os
 import sys
@@ -31,6 +34,7 @@ CUSTOMDEX = ROOT / 'pokemonttrpg-backend' / 'data' / 'customdex.json'
 GEN = 9
 MOVE_NUM = -21101      # custom move numbers, below Atom Split's -20033 and SS2's -21000 abilities
 ABILITY_NUM = -22101
+ITEM_NUM = -22201       # Mega Stones
 SPRITE_FOLDERS = ('gen5', 'gen5-back', 'gen5-shiny', 'gen5-back-shiny', 'ani', 'ani-back', 'ani-shiny', 'ani-back-shiny')
 
 
@@ -101,12 +105,74 @@ def dex_entry(s):
         out['baseForme'] = 'Daisy'
         out['cosmeticFormes'] = [f['name'] for f in D.PETALURK_FORMS if not f.get('base')]
         out['formeOrder'] = [f['name'] for f in D.PETALURK_FORMS]
+    megas = [m['name'] for m in D.MEGAS if m['base'] == s['id']]
+    if megas:
+        out['otherFormes'] = megas
+        out['formeOrder'] = [s['name']] + megas
     out.update({'tier': 'Custom', 'isNonstandard': 'Custom', 'tags': ['Custom', 'Silkweave'],
                 # the bible's Pokédex data (Showdown ignores keys it does not know)
                 'category': s['category'] + ' Pokémon', 'catchRate': s['catch'], 'baseExp': s['exp'], 'evYield': dict(s['ev']),
                 'growthRate': 'Medium Fast', 'baseFriendship': 50, 'eggCycles': 20, 'genderRatio': {'M': 0.5, 'F': 0.5},
                 'dexEntries': list(s['entries']), 'family': 'Silkweave', 'branch': s['branch']})
     return out
+
+
+def mega_entry(m):
+    base = D.BY_ID[m['base']]
+    return {'num': base['num'], 'name': m['name'], 'baseSpecies': base['name'], 'forme': 'Mega', 'types': list(m['types']),
+            'baseStats': stats_of(m), 'abilities': {'0': m['ability']}, 'heightm': _num(m['height']), 'weightkg': _num(m['weight']),
+            'color': m['color'], 'eggGroups': ['Bug'], 'requiredItem': m['stone'], 'isMega': True, 'changesFrom': base['name'],
+            'tier': 'Custom', 'isNonstandard': 'Custom', 'tags': ['Custom', 'Silkweave'], 'category': base['category'] + ' Pokémon',
+            'genderRatio': {'M': 0.5, 'F': 0.5}, 'dexEntries': list(m['entries']), 'family': 'Silkweave', 'branch': base['branch']}
+
+
+# The official Mega Stone icon, by part: a outline, b and l glass, h and e shine, d first swirl (f, g lighter, c, n darker),
+# i second swirl (k, m blended into the glass, j into the first).
+STONE = '''
+..........aaaa..........
+........aabcdcaa........
+.......abefddgbba.......
+......abehhfddgbba......
+......abehhfdddgba......
+.....abbieeiddddbba.....
+.....abbiiiijddddba.....
+.....abbkiiiijdddba.....
+.....albbmiiiidddla.....
+......abbbkiiindla......
+......albbbmiinnla......
+.......allbbicnla.......
+........aallcnaa........
+..........aaaa..........
+'''.split()
+
+
+def stone_icon(colours):
+    """A Mega Stone in the given colours, as a 24x24 PNG data address (the app shows an item's `sprite` directly)."""
+    from PIL import Image
+
+    def mix(colour, other, t):
+        a, b = (tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in (colour, other))
+        return tuple(round(x + (y - x) * t) for x, y in zip(a, b)) + (255,)
+    glass, one, two = colours
+    paint = {'a': mix('#313131', one, 0), 'b': mix(glass, one, 0), 'l': mix(glass, '#ffffff', .5), 'h': mix('#ffffff', one, 0),
+             'e': mix(glass, '#ffffff', .75), 'd': mix(one, two, 0), 'f': mix(one, '#ffffff', .55), 'g': mix(one, glass, .5),
+             'c': mix(one, '#000000', .35), 'n': mix(one, '#000000', .2), 'i': mix(two, one, 0), 'k': mix(two, glass, .5),
+             'm': mix(two, glass, .3), 'j': mix(two, '#000000', .3)}
+    im = Image.new('RGBA', (24, 24))
+    for y, row in enumerate(STONE):
+        for x, ch in enumerate(row):
+            if ch in paint:
+                im.putpixel((x, y + 5), paint[ch])
+    out = io.BytesIO()
+    im.save(out, 'PNG')
+    return 'data:image/png;base64,' + base64.b64encode(out.getvalue()).decode('ascii')
+
+
+def stone_entry(m, i):
+    base = D.BY_ID[m['base']]['name']
+    text = 'If held by %s %s, this item allows it to Mega Evolve in battle.' % ('an' if base[0] in 'AEIOU' else 'a', base)
+    return {'name': m['stone'], 'spritenum': m['spritenum'], 'megaStone': m['name'], 'megaEvolves': base, 'itemUser': [base],
+            'num': ITEM_NUM - i, 'gen': GEN, 'isNonstandard': 'Custom', 'desc': text, 'shortDesc': text, 'sprite': stone_icon(m['icon'])}
 
 
 def learnset_entry(s, known_moves):
@@ -152,6 +218,13 @@ def customdex_species(s, learnset):
             'abilities': {'0': s['abilities'][0], '1': s['abilities'][1], 'H': s['abilities'][2]},
             'moves': sorted(learnset['learnset']), 'num': s['num'], 'family': 'Silkweave',
             **({'cosmeticFormes': [f['name'] for f in D.PETALURK_FORMS if not f.get('base')]} if s['id'] == 'petalurk' else {})}
+
+
+def customdex_mega(m, learnset):
+    base = D.BY_ID[m['base']]
+    return {'id': m['id'], 'name': m['name'], 'types': list(m['types']), 'baseStats': stats_of(m), 'abilities': {'0': m['ability']},
+            'moves': sorted(learnset['learnset']), 'num': base['num'], 'baseSpecies': base['name'], 'forme': 'Mega', 'isMega': True,
+            'requiredItem': m['stone'], 'family': 'Silkweave'}
 
 
 # ------------------------------------------------------------------ .js object literals ("exports.X = {...};")
@@ -210,12 +283,17 @@ def build_data(verbose=True):
     dex = {s['id']: dex_entry(s) for s in D.SPECIES}
     learn = {s['id']: learnset_entry(s, known) for s in D.SPECIES}
     abil = {a['id']: ability_entry(a, i) for i, a in enumerate(D.ABILITIES)}
+    dex.update({m['id']: mega_entry(m) for m in D.MEGAS})
+    stones = {D.toid(m['stone']): stone_entry(m, i) for i, m in enumerate(D.MEGAS)}
     # every ability the family uses exists somewhere: official, or one of ours
     abilities_json = read_json(VENDOR / 'abilities.json')
     for s in D.SPECIES:
         for a in s['abilities']:
             if D.toid(a) not in abilities_json and D.toid(a) not in abil:
                 raise SystemExit('%s has unknown ability %r' % (s['name'], a))
+    for m in D.MEGAS:
+        if D.toid(m['ability']) not in abil:
+            raise SystemExit('%s has unknown ability %r' % (m['name'], m['ability']))
     # no number or id clashes with what is already there (other than our own earlier build)
     pokedex_json = read_json(VENDOR / 'pokedex.json')
     ours = set(dex)
@@ -225,7 +303,7 @@ def build_data(verbose=True):
         raise SystemExit('dex numbers already used: %s' % clash)
 
     # vendor Showdown data (JSON: the app reads these first)
-    for name, data in (('pokedex.json', dex), ('learnsets.json', learn), ('moves.json', sig), ('abilities.json', abil)):
+    for name, data in (('pokedex.json', dex), ('learnsets.json', learn), ('moves.json', sig), ('abilities.json', abil), ('items.json', stones)):
         path = VENDOR / name
         cur = read_json(path)
         cur.update(data)
@@ -234,9 +312,11 @@ def build_data(verbose=True):
     js_upsert(VENDOR / 'pokedex.js', dex)
     js_upsert(VENDOR / 'moves.js', sig)
     js_upsert(VENDOR / 'abilities.js', abil)
+    js_upsert(VENDOR / 'items.js', stones)
     # the app's custom-override pack (client and battle engine both load it)
     for name, data in (('extra-pokemon.json', dex), ('pokedex.extra-pokemon.json', dex),
-                       ('learnsets.extra-pokemon.json', learn), ('moves.extra-pokemon.json', sig)):
+                       ('learnsets.extra-pokemon.json', learn), ('moves.extra-pokemon.json', sig),
+                       ('items.extra-pokemon.json', stones)):
         path = OVERRIDES / name
         cur = read_json(path) if path.exists() else {}
         cur.update(data)
@@ -244,11 +324,12 @@ def build_data(verbose=True):
     # the backend's custom dex (the Pi's /api/customdex database)
     cd = read_json(CUSTOMDEX)
     cd.setdefault('species', {}).update({s['id']: customdex_species(s, learn[s['id']]) for s in D.SPECIES})
+    cd['species'].update({m['id']: customdex_mega(m, learn[m['base']]) for m in D.MEGAS})
     cd.setdefault('moves', {}).update(sig)
     write_json(CUSTOMDEX, cd, 2)
     if verbose:
-        print('data: %d species, %d forms, %d moves, %d abilities, %d learnset moves' % (
-            len(dex), len(D.PETALURK_FORMS) - 1, len(sig), len(abil), sum(len(v['learnset']) for v in learn.values())))
+        print('data: %d species, %d forms, %d megas, %d moves, %d abilities, %d learnset moves' % (
+            len(D.SPECIES), len(D.PETALURK_FORMS) - 1, len(D.MEGAS), len(sig), len(abil), sum(len(v['learnset']) for v in learn.values())))
     return dex, learn, sig, abil
 
 
