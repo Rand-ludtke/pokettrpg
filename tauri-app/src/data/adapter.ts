@@ -33,6 +33,7 @@ export type DexSpecies = {
   cosmeticFormes?: string[];
   formeOrder?: string[];
   requiredItem?: string; // e.g., Charizardite X
+  requiredItems?: string[];
   gender?: string;
   genderRatio?: { M: number; F: number };
   eggGroups?: string[];
@@ -64,7 +65,7 @@ export type MoveEntry = {
   flags?: Record<string, any>;
 };
 export type AbilityEntry = { name: string; desc?: string; shortDesc?: string };
-export type ItemEntry = { name: string; desc?: string; shortDesc?: string; sprite?: string; megaStone?: string };
+export type ItemEntry = { name: string; desc?: string; shortDesc?: string; sprite?: string; megaStone?: string; megaEvolves?: string; itemUser?: string[]; isNonstandard?: string | null };
 
 export type DexIndex = Record<string, DexSpecies>;
 export type MoveIndex = Record<string, MoveEntry>;
@@ -873,6 +874,56 @@ function giveUniqueNames(dex: DexIndex, moves: MoveIndex) {
   }
 }
 
+/** Evolutions whose item was only mentioned in the condition text. */
+const EVOLUTION_ITEM_FIXES: Record<string, Partial<DexSpecies>> = {
+  kleavor: { evoItem: 'Black Augurite', evoCondition: undefined },
+  ursaluna: { evoType: 'useItem', evoItem: 'Peat Block', evoCondition: 'under a full moon' },
+  seikamater: { evoType: 'levelHold', evoItem: 'Royal Jelly', evoCondition: undefined },
+};
+
+/**
+ * Makes sure every item a Pokemon needs to evolve or change form exists, and that the base
+ * Pokemon knows about the form. The fan-game packs name about 180 Mega Stones and evolution
+ * items that no item list contains, so nobody could pick or hold them.
+ */
+function addMissingFormAndEvolutionItems(dex: DexIndex, items: ItemIndex) {
+  for (const [key, fix] of Object.entries(EVOLUTION_ITEM_FIXES)) {
+    if (dex[key]) dex[key] = { ...dex[key], ...fix };
+  }
+
+  const known = new Set([...Object.keys(items), ...Object.values(items).map((item) => normalizeName(item?.name || ''))]);
+  const missing = new Map<string, { name: string; evolves: string[]; forms: DexSpecies[] }>();
+  const need = (name: string | undefined) => {
+    const key = normalizeName(name || '');
+    if (!name || !key || known.has(key)) return null;
+    if (!missing.has(key)) missing.set(key, { name, evolves: [], forms: [] });
+    return missing.get(key)!;
+  };
+  for (const mon of Object.values(dex)) {
+    if (!mon?.name) continue;
+    need(mon.evoItem)?.evolves.push(mon.name);
+    for (const name of new Set([mon.requiredItem, ...(mon.requiredItems || [])])) need(name)?.forms.push(mon);
+
+    const base = mon.requiredItem ? dex[normalizeName(mon.changesFrom || mon.baseSpecies || '')] : undefined;
+    if (base && base !== mon && !(base.otherFormes || []).some((form) => normalizeName(form) === normalizeName(mon.name))) {
+      base.otherFormes = [...(base.otherFormes || []), mon.name];
+    }
+  }
+
+  for (const [key, { name, evolves, forms }] of missing) {
+    const mega = forms.find((form) => /mega/i.test(form.forme || '') && form.baseSpecies);
+    const text = mega
+      ? `If held by ${/^[aeiou]/i.test(mega.baseSpecies!) ? 'an' : 'a'} ${mega.baseSpecies}, this item allows it to Mega Evolve in battle.`
+      : forms.length
+        ? `Changes the form of the Pokemon holding it: ${forms.map((form) => form.name).join(', ')}.`
+        : `Evolves a Pokemon into ${[...new Set(evolves)].join(' or ')}.`;
+    items[key] = {
+      name, desc: text, shortDesc: text, isNonstandard: 'Custom',
+      ...(mega ? { megaStone: mega.name, megaEvolves: mega.baseSpecies, itemUser: [mega.baseSpecies!] } : {}),
+    };
+  }
+}
+
 async function fetchJsonFromBaseCandidates<T>(relativePath: string, bases: string[]): Promise<T | null> {
   for (const base of bases) {
     const url = `${base}/${relativePath}`;
@@ -1374,6 +1425,7 @@ export async function loadShowdownDex(options?: { base?: string }) {
 
   applyWylinRaltsLineFixes(mergedDex, mergedLs, mergedMoves, mergedAbilities, pokedex as DexIndex);
   giveUniqueNames(mergedDex, mergedMoves);
+  addMissingFormAndEvolutionItems(mergedDex, mergedItems);
   // Move facts (target, priority, accuracy) that only the battle engine knows, written
   // by scripts/sync-battle-dex.mjs. The fan-game packs leave them out.
   for (const [key, facts] of Object.entries((battleMoveFacts || {}) as Record<string, Partial<MoveIndex[string]>>)) {

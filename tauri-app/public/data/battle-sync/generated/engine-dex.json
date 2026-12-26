@@ -14170,7 +14170,8 @@
    "megaEvolves": "Abomasnow-Orion",
    "itemUser": [
     "Abomasnow-Orion"
-   ]
+   ],
+   "desc": "If held by an Abomasnow-Orion, this item allows it to Mega Evolve in battle."
   },
   "absolites": {
    "name": "Absolite-S",
@@ -14178,7 +14179,8 @@
    "megaEvolves": "Absol-Orion",
    "itemUser": [
     "Absol-Orion"
-   ]
+   ],
+   "desc": "If held by an Absol-Orion, this item allows it to Mega Evolve in battle."
   },
   "absolitetemporal": {
    "name": "Absolite-Temporal",
@@ -14186,7 +14188,8 @@
    "megaEvolves": "Absol-Temporal",
    "itemUser": [
     "Absol-Temporal"
-   ]
+   ],
+   "desc": "If held by an Absol-Temporal, this item allows it to Mega Evolve in battle."
   },
   "aerodactylites": {
    "name": "Aerodactylite-S",
@@ -14194,7 +14197,8 @@
    "megaEvolves": "Aerodactyl-Orion",
    "itemUser": [
     "Aerodactyl-Orion"
-   ]
+   ],
+   "desc": "If held by an Aerodactyl-Orion, this item allows it to Mega Evolve in battle."
   },
   "aggronites": {
    "name": "Aggronite-S",
@@ -14202,7 +14206,8 @@
    "megaEvolves": "Aggron-Orion",
    "itemUser": [
     "Aggron-Orion"
-   ]
+   ],
+   "desc": "If held by an Aggron-Orion, this item allows it to Mega Evolve in battle."
   },
   "altarianites": {
    "name": "Altarianite-S",
@@ -14210,7 +14215,8 @@
    "megaEvolves": "Altaria-Orion",
    "itemUser": [
     "Altaria-Orion"
-   ]
+   ],
+   "desc": "If held by an Altaria-Orion, this item allows it to Mega Evolve in battle."
   },
   "altarianitetemporal": {
    "name": "Altarianite-Temporal",
@@ -14218,7 +14224,8 @@
    "megaEvolves": "Altaria-Temporal",
    "itemUser": [
     "Altaria-Temporal"
-   ]
+   ],
+   "desc": "If held by an Altaria-Temporal, this item allows it to Mega Evolve in battle."
   },
   "ampharosites": {
    "name": "Ampharosite-S",
@@ -14226,7 +14233,8 @@
    "megaEvolves": "Ampharos-Orion",
    "itemUser": [
     "Ampharos-Orion"
-   ]
+   ],
+   "desc": "If held by an Ampharos-Orion, this item allows it to Mega Evolve in battle."
   },
   "ampharositetemporal": {
    "name": "Ampharosite-Temporal",
@@ -14234,7 +14242,8 @@
    "megaEvolves": "Ampharos-Temporal",
    "itemUser": [
     "Ampharos-Temporal"
-   ]
+   ],
+   "desc": "If held by an Ampharos-Temporal, this item allows it to Mega Evolve in battle."
   },
   "amuletcoin": {
    "name": "Amulet Coin",
@@ -14247,7 +14256,8 @@
    "megaEvolves": "Arbok-Orion",
    "itemUser": [
     "Arbok-Orion"
-   ]
+   ],
+   "desc": "If held by an Arbok-Orion, this item allows it to Mega Evolve in battle."
   },
   "arbokite": {
    "name": "Arbokite",
@@ -14255,7 +14265,8 @@
    "megaEvolves": "Arbok",
    "itemUser": [
     "Arbok"
-   ]
+   ],
+   "desc": "If held by an Arbok, this item allows it to Mega Evolve in battle."
   },
   "arcaninite": {
    "name": "Arcaninite",
@@ -14272,7 +14283,13 @@
    "megaEvolves": "Archilles",
    "itemUser": [
     "Archilles"
-   ]
+   ],
+   "desc": "If held by an Archilles, this item allows it to Mega Evolve in battle."
+  },
+  "aromaticherb": {
+   "name": "Aromatic Herb",
+   "desc": "Evolves a Pokemon into Miasmedic or Miasmedic-Knipschildt.",
+   "shortDesc": "Evolves a Pokemon into Miasmedic or Miasmedic-Knipschildt."
   },
   "avaluggites": {
    "name": "Avaluggite-S",
@@ -14280,7 +14297,8 @@
    "megaEvolves": "Avalugg-Orion",
    "itemUser": [
     "Avalugg-Orion"
-   ]
+   ],
+   "desc": "If held by an Avalugg-Orion, this item allows it to Mega Evolve in battle."
   },
   "azumarillites": {
    "name": "Azumarillite-S",
@@ -14288,7 +14306,8 @@
    "megaEvolves": "Azumarill-Orion",
    "itemUser": [
     "Azumarill-Orion"
-   ]
+   ],
+   "desc": "If held by an Azumarill-Orion, this item allows it to Mega Evolve in battle."
   },
   "baariettite": {
    "name": "Baariettite",
@@ -14296,7 +14315,8 @@
    "megaEvolves": "Baariette",
    "itemUser": [
     "Baariette"
-   ]
+   ],
+   "desc": "If held by a Baariette, this item allows it to Mega Evolve in battle."
   },
   "balmmushroom": {
    "name": "Balm Mushroom",
@@ -14309,7 +14329,8 @@
    "megaEvolves": "Banette-Orion",
    "itemUser": [
     "Banette-Orion"
-   ]
+   ],
+   "desc": "If held by a Banette-Orion, this item allows it to Mega Evolve in battle."
   },
   "barbaraclites": {
    "name": "Barbaraclite-S",
@@ -14317,7 +14338,8 @@
    "megaEvolves": "Barbaracle-Orion",
    "itemUser": [
     "Barbaracle-Orion"
-   ]
+   ],
+   "desc": "If held by a Barbaracle-Orion, this item allows it to Mega Evolve in battle."
   },
   "baxcalibrites": {
    "name": "Baxcalibrite-S",
@@ -14325,7 +14347,8 @@
    "megaEvolves": "Baxcalibur-Orion",
    "itemUser": [
     "Baxcalibur-Orion"
-   ]
+   ],
+   "desc": "If held by a Baxcalibur-Orion, this item allows it to Mega Evolve in battle."
   },
   "bearticites": {
    "name": "Bearticite-S",
@@ -14333,7 +14356,8 @@
    "megaEvolves": "Beartic-Orion",
    "itemUser": [
     "Beartic-Orion"
-   ]
+   ],
+   "desc": "If held by a Beartic-Orion, this item allows it to Mega Evolve in battle."
   },
   "beedrillites": {
    "name": "Beedrillite-S",
@@ -14341,7 +14365,8 @@
    "megaEvolves": "Beedrill-Orion",
    "itemUser": [
     "Beedrill-Orion"
-   ]
+   ],
+   "desc": "If held by a Beedrill-Orion, this item allows it to Mega Evolve in battle."
   },
   "beheeyemites": {
    "name": "Beheeyemite-S",
@@ -14349,7 +14374,8 @@
    "megaEvolves": "Beheeyem-Orion",
    "itemUser": [
     "Beheeyem-Orion"
-   ]
+   ],
+   "desc": "If held by a Beheeyem-Orion, this item allows it to Mega Evolve in battle."
   },
   "bigmushroom": {
    "name": "Big Mushroom",
@@ -14370,13 +14396,19 @@
    ],
    "desc": "If held by Bisharp, allows it to Mega Evolve."
   },
+  "blackaugurite": {
+   "name": "Black Augurite",
+   "desc": "Evolves a Pokemon into Kleavor.",
+   "shortDesc": "Evolves a Pokemon into Kleavor."
+  },
   "blastoisinites": {
    "name": "Blastoisinite-S",
    "megaStone": "Blastoise-Orion-Mega",
    "megaEvolves": "Blastoise-Orion",
    "itemUser": [
     "Blastoise-Orion"
-   ]
+   ],
+   "desc": "If held by a Blastoise-Orion, this item allows it to Mega Evolve in battle."
   },
   "blazikenites": {
    "name": "Blazikenite-S",
@@ -14384,7 +14416,8 @@
    "megaEvolves": "Blaziken-Orion",
    "itemUser": [
     "Blaziken-Orion"
-   ]
+   ],
+   "desc": "If held by a Blaziken-Orion, this item allows it to Mega Evolve in battle."
   },
   "blissites": {
    "name": "Blissite-S",
@@ -14392,7 +14425,8 @@
    "megaEvolves": "Blissey-Orion",
    "itemUser": [
     "Blissey-Orion"
-   ]
+   ],
+   "desc": "If held by a Blissey-Orion, this item allows it to Mega Evolve in battle."
   },
   "burnheal": {
    "name": "Burn Heal",
@@ -14405,7 +14439,8 @@
    "megaEvolves": "Butterfree-Orion",
    "itemUser": [
     "Butterfree-Orion"
-   ]
+   ],
+   "desc": "If held by a Butterfree-Orion, this item allows it to Mega Evolve in battle."
   },
   "cacturnite": {
    "name": "Cacturnite",
@@ -14422,7 +14457,13 @@
    "megaEvolves": "Cacturne-Temporal",
    "itemUser": [
     "Cacturne-Temporal"
-   ]
+   ],
+   "desc": "If held by a Cacturne-Temporal, this item allows it to Mega Evolve in battle."
+  },
+  "carrotwine": {
+   "name": "Carrot Wine",
+   "desc": "Evolves a Pokemon into Winotinger or Winotinger-Cottontail.",
+   "shortDesc": "Evolves a Pokemon into Winotinger or Winotinger-Cottontail."
   },
   "centiskorites": {
    "name": "Centiskorite-S",
@@ -14430,7 +14471,8 @@
    "megaEvolves": "Centiskorch-Orion",
    "itemUser": [
     "Centiskorch-Orion"
-   ]
+   ],
+   "desc": "If held by a Centiskorch-Orion, this item allows it to Mega Evolve in battle."
   },
   "chandelites": {
    "name": "Chandelite-S",
@@ -14438,7 +14480,8 @@
    "megaEvolves": "Chandelure-Orion",
    "itemUser": [
     "Chandelure-Orion"
-   ]
+   ],
+   "desc": "If held by a Chandelure-Orion, this item allows it to Mega Evolve in battle."
   },
   "chandelurite": {
    "name": "Chandelurite",
@@ -14455,7 +14498,8 @@
    "megaEvolves": "Charizard-Orion",
    "itemUser": [
     "Charizard-Orion"
-   ]
+   ],
+   "desc": "If held by a Charizard-Orion, this item allows it to Mega Evolve in battle."
   },
   "charizarditetemporal": {
    "name": "Charizardite-Temporal",
@@ -14463,7 +14507,8 @@
    "megaEvolves": "Charizard-Temporal",
    "itemUser": [
     "Charizard-Temporal"
-   ]
+   ],
+   "desc": "If held by a Charizard-Temporal, this item allows it to Mega Evolve in battle."
   },
   "chatotite": {
    "name": "Chatotite",
@@ -14480,7 +14525,8 @@
    "megaEvolves": "Chimecho-Orion",
    "itemUser": [
     "Chimecho-Orion"
-   ]
+   ],
+   "desc": "If held by a Chimecho-Orion, this item allows it to Mega Evolve in battle."
   },
   "coalossalites": {
    "name": "Coalossalite-S",
@@ -14488,7 +14534,13 @@
    "megaEvolves": "Coalossal-Orion",
    "itemUser": [
     "Coalossal-Orion"
-   ]
+   ],
+   "desc": "If held by a Coalossal-Orion, this item allows it to Mega Evolve in battle."
+  },
+  "coconutmilk": {
+   "name": "Coconut Milk",
+   "desc": "Evolves a Pokemon into Cocancer or Cocancer-Halloween.",
+   "shortDesc": "Evolves a Pokemon into Cocancer or Cocancer-Halloween."
   },
   "cofagrinites": {
    "name": "Cofagrinite-S",
@@ -14496,12 +14548,18 @@
    "megaEvolves": "Cofagrigus-Orion",
    "itemUser": [
     "Cofagrigus-Orion"
-   ]
+   ],
+   "desc": "If held by a Cofagrigus-Orion, this item allows it to Mega Evolve in battle."
   },
   "cometshard": {
    "name": "Comet Shard",
    "desc": "Custom item. Full effect text is not available in this data pack.",
    "shortDesc": "Custom item. Full effect text is not available in this data pack."
+  },
+  "corrupteddata": {
+   "name": "Corrupted Data",
+   "desc": "If held by a MissingNo., this item allows it to Mega Evolve in battle.",
+   "shortDesc": "If held by a MissingNo., this item allows it to Mega Evolve in battle."
   },
   "corrupteddisc": {
    "name": "Corrupted Disc",
@@ -14519,7 +14577,8 @@
    "megaEvolves": "Corviknight-Orion",
    "itemUser": [
     "Corviknight-Orion"
-   ]
+   ],
+   "desc": "If held by a Corviknight-Orion, this item allows it to Mega Evolve in battle."
   },
   "crawdauntite": {
    "name": "Crawdauntite",
@@ -14527,7 +14586,8 @@
    "megaEvolves": "Crawdaunt",
    "itemUser": [
     "Crawdaunt"
-   ]
+   ],
+   "desc": "If held by a Crawdaunt, this item allows it to Mega Evolve in battle."
   },
   "crawdite": {
    "name": "Crawdite",
@@ -14540,7 +14600,8 @@
    "megaEvolves": "Cryogonal",
    "itemUser": [
     "Cryogonal"
-   ]
+   ],
+   "desc": "If held by a Cryogonal, this item allows it to Mega Evolve in battle."
   },
   "cryogonite": {
    "name": "Cryogonite",
@@ -14552,13 +14613,19 @@
    "desc": "If held by Delta Metagross (Ruin), allows it to change into its Crystallized form.",
    "shortDesc": "Enables Delta Metagross (Ruin) to Crystallize."
   },
+  "crystalpiece": {
+   "name": "Crystal Piece",
+   "desc": "Changes the form of the Pokemon holding it: Regigigas-Primal, Giratina-Primal, Arceus-Primal.",
+   "shortDesc": "Changes the form of the Pokemon holding it: Regigigas-Primal, Giratina-Primal, Arceus-Primal."
+  },
   "darkdramsamaite": {
    "name": "Dark Dramsamaite",
    "megaStone": "Dramsama-Dark-Mega",
    "megaEvolves": "Dramsama",
    "itemUser": [
     "Dramsama"
-   ]
+   ],
+   "desc": "If held by a Dramsama, this item allows it to Mega Evolve in battle."
   },
   "darknucleardramsamaite": {
    "name": "Dark Nuclear Dramsamaite",
@@ -14566,7 +14633,8 @@
    "megaEvolves": "Dramsama-Nuclear",
    "itemUser": [
     "Dramsama-Nuclear"
-   ]
+   ],
+   "desc": "If held by a Dramsama-Nuclear, this item allows it to Mega Evolve in battle."
   },
   "delibirdites": {
    "name": "Delibirdite-S",
@@ -14574,7 +14642,8 @@
    "megaEvolves": "Delibird-Orion",
    "itemUser": [
     "Delibird-Orion"
-   ]
+   ],
+   "desc": "If held by a Delibird-Orion, this item allows it to Mega Evolve in battle."
   },
   "deltabisharpite": {
    "name": "Delta Bisharpite",
@@ -14600,7 +14669,8 @@
    "megaEvolves": "Blaziken-Delta",
    "itemUser": [
     "Blaziken-Delta"
-   ]
+   ],
+   "desc": "If held by a Blaziken-Delta, this item allows it to Mega Evolve in battle."
   },
   "deltacameruptite": {
    "name": "Delta Cameruptite",
@@ -14752,7 +14822,8 @@
    "megaEvolves": "Sceptile-Delta",
    "itemUser": [
     "Sceptile-Delta"
-   ]
+   ],
+   "desc": "If held by a Sceptile-Delta, this item allows it to Mega Evolve in battle."
   },
   "deltascizorite": {
    "name": "Delta Scizorite",
@@ -14787,7 +14858,8 @@
    "megaEvolves": "Tyranitar-Delta",
    "itemUser": [
     "Tyranitar-Delta"
-   ]
+   ],
+   "desc": "If held by a Tyranitar-Delta, this item allows it to Mega Evolve in battle."
   },
   "deltavenusaurite": {
    "name": "Delta Venusaurite",
@@ -14804,7 +14876,8 @@
    "megaEvolves": "Dodrio-Orion",
    "itemUser": [
     "Dodrio-Orion"
-   ]
+   ],
+   "desc": "If held by a Dodrio-Orion, this item allows it to Mega Evolve in battle."
   },
   "donphanite": {
    "name": "Donphanite",
@@ -14821,7 +14894,8 @@
    "megaEvolves": "Donphan-Orion",
    "itemUser": [
     "Donphan-Orion"
-   ]
+   ],
+   "desc": "If held by a Donphan-Orion, this item allows it to Mega Evolve in battle."
   },
   "doubloon": {
    "name": "Doubloon",
@@ -14834,7 +14908,8 @@
    "megaEvolves": "Dragapult-Orion",
    "itemUser": [
     "Dragapult-Orion"
-   ]
+   ],
+   "desc": "If held by a Dragapult-Orion, this item allows it to Mega Evolve in battle."
   },
   "dragites": {
    "name": "Dragite-S",
@@ -14842,7 +14917,8 @@
    "megaEvolves": "Dragonite-Orion",
    "itemUser": [
     "Dragonite-Orion"
-   ]
+   ],
+   "desc": "If held by a Dragonite-Orion, this item allows it to Mega Evolve in battle."
   },
   "dragonitite": {
    "name": "Dragonitite",
@@ -14859,7 +14935,8 @@
    "megaEvolves": "Dramsama",
    "itemUser": [
     "Dramsama"
-   ]
+   ],
+   "desc": "If held by a Dramsama, this item allows it to Mega Evolve in battle."
   },
   "drednites": {
    "name": "Drednite-S",
@@ -14867,7 +14944,8 @@
    "megaEvolves": "Drednaw-Orion",
    "itemUser": [
     "Drednaw-Orion"
-   ]
+   ],
+   "desc": "If held by a Drednaw-Orion, this item allows it to Mega Evolve in battle."
   },
   "drilgannite": {
    "name": "Drilgannite",
@@ -14875,7 +14953,8 @@
    "megaEvolves": "Drilgann",
    "itemUser": [
     "Drilgann"
-   ]
+   ],
+   "desc": "If held by a Drilgann, this item allows it to Mega Evolve in battle."
   },
   "dryguaronite": {
    "name": "Dryguaronite",
@@ -14883,7 +14962,8 @@
    "megaEvolves": "Dryguaro",
    "itemUser": [
     "Dryguaro"
-   ]
+   ],
+   "desc": "If held by a Dryguaro, this item allows it to Mega Evolve in battle."
   },
   "dugtrioites": {
    "name": "Dugtrioite-S",
@@ -14891,7 +14971,8 @@
    "megaEvolves": "Dugtrio-Orion",
    "itemUser": [
     "Dugtrio-Orion"
-   ]
+   ],
+   "desc": "If held by a Dugtrio-Orion, this item allows it to Mega Evolve in battle."
   },
   "dugtrioitetemporal": {
    "name": "Dugtrioite-Temporal",
@@ -14899,7 +14980,8 @@
    "megaEvolves": "Dugtrio-Temporal",
    "itemUser": [
     "Dugtrio-Temporal"
-   ]
+   ],
+   "desc": "If held by a Dugtrio-Temporal, this item allows it to Mega Evolve in battle."
   },
   "eelektrossites": {
    "name": "Eelektrossite-S",
@@ -14907,7 +14989,8 @@
    "megaEvolves": "Eelektross-Orion",
    "itemUser": [
     "Eelektross-Orion"
-   ]
+   ],
+   "desc": "If held by an Eelektross-Orion, this item allows it to Mega Evolve in battle."
   },
   "eevite": {
    "name": "Eevite",
@@ -14924,7 +15007,8 @@
    "megaEvolves": "Electrode",
    "itemUser": [
     "Electrode"
-   ]
+   ],
+   "desc": "If held by an Electrode, this item allows it to Mega Evolve in battle."
   },
   "electronites": {
    "name": "Electronite-S",
@@ -14932,7 +15016,8 @@
    "megaEvolves": "Electrode-Orion",
    "itemUser": [
     "Electrode-Orion"
-   ]
+   ],
+   "desc": "If held by an Electrode-Orion, this item allows it to Mega Evolve in battle."
   },
   "electruxolite": {
    "name": "Electruxolite",
@@ -14940,7 +15025,8 @@
    "megaEvolves": "Electruxo",
    "itemUser": [
     "Electruxo"
-   ]
+   ],
+   "desc": "If held by an Electruxo, this item allows it to Mega Evolve in battle."
   },
   "emolgites": {
    "name": "Emolgite-S",
@@ -14948,7 +15034,8 @@
    "megaEvolves": "Emolga-Orion",
    "itemUser": [
     "Emolga-Orion"
-   ]
+   ],
+   "desc": "If held by an Emolga-Orion, this item allows it to Mega Evolve in battle."
   },
   "empoleonites": {
    "name": "Empoleonite-S",
@@ -14956,7 +15043,8 @@
    "megaEvolves": "Empoleon-Orion",
    "itemUser": [
     "Empoleon-Orion"
-   ]
+   ],
+   "desc": "If held by an Empoleon-Orion, this item allows it to Mega Evolve in battle."
   },
   "etigirafarigite": {
    "name": "Etigirafarigite",
@@ -14978,7 +15066,8 @@
    "megaEvolves": "Exploud-Orion",
    "itemUser": [
     "Exploud-Orion"
-   ]
+   ],
+   "desc": "If held by an Exploud-Orion, this item allows it to Mega Evolve in battle."
   },
   "falinkites": {
    "name": "Falinkite-S",
@@ -14986,7 +15075,8 @@
    "megaEvolves": "Falinks-Orion",
    "itemUser": [
     "Falinks-Orion"
-   ]
+   ],
+   "desc": "If held by a Falinks-Orion, this item allows it to Mega Evolve in battle."
   },
   "feraligatite": {
    "name": "Feraligatite",
@@ -15003,7 +15093,8 @@
    "megaEvolves": "Feraligatr",
    "itemUser": [
     "Feraligatr"
-   ]
+   ],
+   "desc": "If held by a Feraligatr, this item allows it to Mega Evolve in battle."
   },
   "feraligatiteza": {
    "name": "Feraligatite ZA",
@@ -15029,7 +15120,13 @@
    "megaEvolves": "Florges",
    "itemUser": [
     "Florges"
-   ]
+   ],
+   "desc": "If held by a Florges, this item allows it to Mega Evolve in battle."
+  },
+  "flygonarmor": {
+   "name": "Flygon Armor",
+   "desc": "Changes the form of the Pokemon holding it: Flygon-Armor.",
+   "shortDesc": "Changes the form of the Pokemon holding it: Flygon-Armor."
   },
   "flygonite": {
    "name": "Flygonite",
@@ -15064,7 +15161,8 @@
    "megaEvolves": "Froslass",
    "itemUser": [
     "Froslass"
-   ]
+   ],
+   "desc": "If held by a Froslass, this item allows it to Mega Evolve in battle."
   },
   "froslassites": {
    "name": "Froslassite-S",
@@ -15072,7 +15170,8 @@
    "megaEvolves": "Froslass-Orion",
    "itemUser": [
     "Froslass-Orion"
-   ]
+   ],
+   "desc": "If held by a Froslass-Orion, this item allows it to Mega Evolve in battle."
   },
   "froslassiteza": {
    "name": "Froslassite ZA",
@@ -15089,7 +15188,8 @@
    "megaEvolves": "Snorlax-Frost",
    "itemUser": [
     "Snorlax-Frost"
-   ]
+   ],
+   "desc": "If held by a Snorlax-Frost, this item allows it to Mega Evolve in battle."
   },
   "furretites": {
    "name": "Furretite-S",
@@ -15097,7 +15197,8 @@
    "megaEvolves": "Furret-Orion",
    "itemUser": [
     "Furret-Orion"
-   ]
+   ],
+   "desc": "If held by a Furret-Orion, this item allows it to Mega Evolve in battle."
   },
   "furretitetemporal": {
    "name": "Furretite-Temporal",
@@ -15105,7 +15206,8 @@
    "megaEvolves": "Furret-Temporal",
    "itemUser": [
     "Furret-Temporal"
-   ]
+   ],
+   "desc": "If held by a Furret-Temporal, this item allows it to Mega Evolve in battle."
   },
   "galladites": {
    "name": "Galladite-S",
@@ -15113,7 +15215,8 @@
    "megaEvolves": "Gallade-Orion",
    "itemUser": [
     "Gallade-Orion"
-   ]
+   ],
+   "desc": "If held by a Gallade-Orion, this item allows it to Mega Evolve in battle."
   },
   "garbodinites": {
    "name": "Garbodinite-S",
@@ -15121,7 +15224,8 @@
    "megaEvolves": "Garbodor-Orion",
    "itemUser": [
     "Garbodor-Orion"
-   ]
+   ],
+   "desc": "If held by a Garbodor-Orion, this item allows it to Mega Evolve in battle."
   },
   "garchompites": {
    "name": "Garchompite-S",
@@ -15129,7 +15233,8 @@
    "megaEvolves": "Garchomp-Orion",
    "itemUser": [
     "Garchomp-Orion"
-   ]
+   ],
+   "desc": "If held by a Garchomp-Orion, this item allows it to Mega Evolve in battle."
   },
   "gardevoirites": {
    "name": "Gardevoirite-S",
@@ -15137,7 +15242,8 @@
    "megaEvolves": "Gardevoir-Orion",
    "itemUser": [
     "Gardevoir-Orion"
-   ]
+   ],
+   "desc": "If held by a Gardevoir-Orion, this item allows it to Mega Evolve in battle."
   },
   "garganaclites": {
    "name": "Garganaclite-S",
@@ -15145,7 +15251,8 @@
    "megaEvolves": "Garganacl-Orion",
    "itemUser": [
     "Garganacl-Orion"
-   ]
+   ],
+   "desc": "If held by a Garganacl-Orion, this item allows it to Mega Evolve in battle."
   },
   "gengarites": {
    "name": "Gengarite-S",
@@ -15153,7 +15260,8 @@
    "megaEvolves": "Gengar-Orion",
    "itemUser": [
     "Gengar-Orion"
-   ]
+   ],
+   "desc": "If held by a Gengar-Orion, this item allows it to Mega Evolve in battle."
   },
   "giganites": {
    "name": "Giganite-S",
@@ -15161,7 +15269,8 @@
    "megaEvolves": "Gigalith-Orion",
    "itemUser": [
     "Gigalith-Orion"
-   ]
+   ],
+   "desc": "If held by a Gigalith-Orion, this item allows it to Mega Evolve in battle."
   },
   "giganitetemporal": {
    "name": "Giganite-Temporal",
@@ -15169,7 +15278,8 @@
    "megaEvolves": "Gigalith-Temporal",
    "itemUser": [
     "Gigalith-Temporal"
-   ]
+   ],
+   "desc": "If held by a Gigalith-Temporal, this item allows it to Mega Evolve in battle."
   },
   "glalitites": {
    "name": "Glalitite-S",
@@ -15177,7 +15287,8 @@
    "megaEvolves": "Glalie-Orion",
    "itemUser": [
     "Glalie-Orion"
-   ]
+   ],
+   "desc": "If held by a Glalie-Orion, this item allows it to Mega Evolve in battle."
   },
   "gliscites": {
    "name": "Gliscite-S",
@@ -15185,7 +15296,8 @@
    "megaEvolves": "Gliscor-Orion",
    "itemUser": [
     "Gliscor-Orion"
-   ]
+   ],
+   "desc": "If held by a Gliscor-Orion, this item allows it to Mega Evolve in battle."
   },
   "golites": {
    "name": "Golite-S",
@@ -15193,7 +15305,8 @@
    "megaEvolves": "Golurk-Orion",
    "itemUser": [
     "Golurk-Orion"
-   ]
+   ],
+   "desc": "If held by a Golurk-Orion, this item allows it to Mega Evolve in battle."
   },
   "gothitellites": {
    "name": "Gothitellite-S",
@@ -15201,7 +15314,8 @@
    "megaEvolves": "Gothitelle-Orion",
    "itemUser": [
     "Gothitelle-Orion"
-   ]
+   ],
+   "desc": "If held by a Gothitelle-Orion, this item allows it to Mega Evolve in battle."
   },
   "gothitellitetemporal": {
    "name": "Gothitellite-Temporal",
@@ -15209,7 +15323,8 @@
    "megaEvolves": "Gothitelle-Temporal",
    "itemUser": [
     "Gothitelle-Temporal"
-   ]
+   ],
+   "desc": "If held by a Gothitelle-Temporal, this item allows it to Mega Evolve in battle."
   },
   "gothitite": {
    "name": "Gothitite",
@@ -15226,7 +15341,8 @@
    "megaEvolves": "Grapploct-Orion",
    "itemUser": [
     "Grapploct-Orion"
-   ]
+   ],
+   "desc": "If held by a Grapploct-Orion, this item allows it to Mega Evolve in battle."
   },
   "grimmsnarlitetemporal": {
    "name": "Grimmsnarlite-Temporal",
@@ -15234,7 +15350,8 @@
    "megaEvolves": "Grimmsnarl-Temporal",
    "itemUser": [
     "Grimmsnarl-Temporal"
-   ]
+   ],
+   "desc": "If held by a Grimmsnarl-Temporal, this item allows it to Mega Evolve in battle."
   },
   "gyaradosites": {
    "name": "Gyaradosite-S",
@@ -15242,7 +15359,8 @@
    "megaEvolves": "Gyarados-Orion",
    "itemUser": [
     "Gyarados-Orion"
-   ]
+   ],
+   "desc": "If held by a Gyarados-Orion, this item allows it to Mega Evolve in battle."
   },
   "hatterenites": {
    "name": "Hatterenite-S",
@@ -15250,7 +15368,8 @@
    "megaEvolves": "Hatterene-Orion",
    "itemUser": [
     "Hatterene-Orion"
-   ]
+   ],
+   "desc": "If held by a Hatterene-Orion, this item allows it to Mega Evolve in battle."
   },
   "haxorite": {
    "name": "Haxorite",
@@ -15267,7 +15386,8 @@
    "megaEvolves": "Heracross-Orion",
    "itemUser": [
     "Heracross-Orion"
-   ]
+   ],
+   "desc": "If held by a Heracross-Orion, this item allows it to Mega Evolve in battle."
   },
   "hippowdonites": {
    "name": "Hippowdonite-S",
@@ -15275,7 +15395,8 @@
    "megaEvolves": "Hippowdon-Orion",
    "itemUser": [
     "Hippowdon-Orion"
-   ]
+   ],
+   "desc": "If held by a Hippowdon-Orion, this item allows it to Mega Evolve in battle."
   },
   "houndoominites": {
    "name": "Houndoominite-S",
@@ -15283,7 +15404,8 @@
    "megaEvolves": "Houndoom-Orion",
    "itemUser": [
     "Houndoom-Orion"
-   ]
+   ],
+   "desc": "If held by a Houndoom-Orion, this item allows it to Mega Evolve in battle."
   },
   "hydreigonite": {
    "name": "Hydreigonite",
@@ -15305,7 +15427,8 @@
    "megaEvolves": "Infernape-Orion",
    "itemUser": [
     "Infernape-Orion"
-   ]
+   ],
+   "desc": "If held by an Infernape-Orion, this item allows it to Mega Evolve in battle."
   },
   "inflagetite": {
    "name": "Inflagetite",
@@ -15313,7 +15436,8 @@
    "megaEvolves": "Inflagetah",
    "itemUser": [
     "Inflagetah"
-   ]
+   ],
+   "desc": "If held by an Inflagetah, this item allows it to Mega Evolve in battle."
   },
   "jirachite": {
    "name": "Jirachite",
@@ -15330,7 +15454,13 @@
    "megaEvolves": "Jumpluff-Temporal",
    "itemUser": [
     "Jumpluff-Temporal"
-   ]
+   ],
+   "desc": "If held by a Jumpluff-Temporal, this item allows it to Mega Evolve in battle."
+  },
+  "junglecrown": {
+   "name": "Jungle Crown",
+   "desc": "Evolves a Pokemon into Empirilla.",
+   "shortDesc": "Evolves a Pokemon into Empirilla."
   },
   "kaleidoscope": {
    "name": "Kaleidoscope",
@@ -15343,7 +15473,8 @@
    "megaEvolves": "Kangaskhan-Orion",
    "itemUser": [
     "Kangaskhan-Orion"
-   ]
+   ],
+   "desc": "If held by a Kangaskhan-Orion, this item allows it to Mega Evolve in battle."
   },
   "kingambitite": {
    "name": "Kingambitite",
@@ -15360,7 +15491,8 @@
    "megaEvolves": "Kingdra-Orion",
    "itemUser": [
     "Kingdra-Orion"
-   ]
+   ],
+   "desc": "If held by a Kingdra-Orion, this item allows it to Mega Evolve in battle."
   },
   "kiricornite": {
    "name": "Kiricornite",
@@ -15368,7 +15500,8 @@
    "megaEvolves": "Kiricorn",
    "itemUser": [
     "Kiricorn"
-   ]
+   ],
+   "desc": "If held by a Kiricorn, this item allows it to Mega Evolve in battle."
   },
   "kleavoritetemporal": {
    "name": "Kleavorite-Temporal",
@@ -15376,7 +15509,8 @@
    "megaEvolves": "Kleavor-Temporal",
    "itemUser": [
     "Kleavor-Temporal"
-   ]
+   ],
+   "desc": "If held by a Kleavor-Temporal, this item allows it to Mega Evolve in battle."
   },
   "laprsite": {
    "name": "Laprsite",
@@ -15387,13 +15521,19 @@
    ],
    "desc": "If held by Lapras, allows it to Mega Evolve."
   },
+  "leavannyarmor": {
+   "name": "Leavanny Armor",
+   "desc": "Changes the form of the Pokemon holding it: Leavanny-Armor.",
+   "shortDesc": "Changes the form of the Pokemon holding it: Leavanny-Armor."
+  },
   "lopunnites": {
    "name": "Lopunnite-S",
    "megaStone": "Lopunny-Orion-Mega",
    "megaEvolves": "Lopunny-Orion",
    "itemUser": [
     "Lopunny-Orion"
-   ]
+   ],
+   "desc": "If held by a Lopunny-Orion, this item allows it to Mega Evolve in battle."
   },
   "luvdiscites": {
    "name": "Luvdiscite-S",
@@ -15401,7 +15541,8 @@
    "megaEvolves": "Luvdisc-Orion",
    "itemUser": [
     "Luvdisc-Orion"
-   ]
+   ],
+   "desc": "If held by a Luvdisc-Orion, this item allows it to Mega Evolve in battle."
   },
   "luxraynite": {
    "name": "Luxraynite",
@@ -15418,7 +15559,8 @@
    "megaEvolves": "Machamp-Orion",
    "itemUser": [
     "Machamp-Orion"
-   ]
+   ],
+   "desc": "If held by a Machamp-Orion, this item allows it to Mega Evolve in battle."
   },
   "magcargitetemporal": {
    "name": "Magcargite-Temporal",
@@ -15426,7 +15568,8 @@
    "megaEvolves": "Magcargo-Temporal",
    "itemUser": [
     "Magcargo-Temporal"
-   ]
+   ],
+   "desc": "If held by a Magcargo-Temporal, this item allows it to Mega Evolve in battle."
   },
   "magcargonite": {
    "name": "Magcargonite",
@@ -15443,7 +15586,8 @@
    "megaEvolves": "Mamoswine-Orion",
    "itemUser": [
     "Mamoswine-Orion"
-   ]
+   ],
+   "desc": "If held by a Mamoswine-Orion, this item allows it to Mega Evolve in battle."
   },
   "manectites": {
    "name": "Manectite-S",
@@ -15451,7 +15595,8 @@
    "megaEvolves": "Manectric-Orion",
    "itemUser": [
     "Manectric-Orion"
-   ]
+   ],
+   "desc": "If held by a Manectric-Orion, this item allows it to Mega Evolve in battle."
   },
   "marowakite": {
    "name": "Marowakite",
@@ -15459,7 +15604,8 @@
    "megaEvolves": "Marowak",
    "itemUser": [
     "Marowak"
-   ]
+   ],
+   "desc": "If held by a Marowak, this item allows it to Mega Evolve in battle."
   },
   "marowite": {
    "name": "Marowite",
@@ -15472,7 +15618,8 @@
    "megaEvolves": "Masquerain-Temporal",
    "itemUser": [
     "Masquerain-Temporal"
-   ]
+   ],
+   "desc": "If held by a Masquerain-Temporal, this item allows it to Mega Evolve in battle."
   },
   "mawilites": {
    "name": "Mawilite-S",
@@ -15480,7 +15627,8 @@
    "megaEvolves": "Mawile-Orion",
    "itemUser": [
     "Mawile-Orion"
-   ]
+   ],
+   "desc": "If held by a Mawile-Orion, this item allows it to Mega Evolve in battle."
   },
   "medichamites": {
    "name": "Medichamite-S",
@@ -15488,7 +15636,8 @@
    "megaEvolves": "Medicham-Orion",
    "itemUser": [
     "Medicham-Orion"
-   ]
+   ],
+   "desc": "If held by a Medicham-Orion, this item allows it to Mega Evolve in battle."
   },
   "meganiumite": {
    "name": "Meganiumite",
@@ -15505,7 +15654,8 @@
    "megaEvolves": "Meganium",
    "itemUser": [
     "Meganium"
-   ]
+   ],
+   "desc": "If held by a Meganium, this item allows it to Mega Evolve in battle."
   },
   "meganiumiteza": {
    "name": "Meganiumite ZA",
@@ -15522,7 +15672,8 @@
    "megaEvolves": "Meloetta-Orion",
    "itemUser": [
     "Meloetta-Orion"
-   ]
+   ],
+   "desc": "If held by a Meloetta-Orion, this item allows it to Mega Evolve in battle."
   },
   "meowsticites": {
    "name": "Meowsticite-S",
@@ -15530,7 +15681,8 @@
    "megaEvolves": "Meowstic-Orion",
    "itemUser": [
     "Meowstic-Orion"
-   ]
+   ],
+   "desc": "If held by a Meowstic-Orion, this item allows it to Mega Evolve in battle."
   },
   "metagrossites": {
    "name": "Metagrossite-S",
@@ -15538,7 +15690,8 @@
    "megaEvolves": "Metagross-Orion",
    "itemUser": [
     "Metagross-Orion"
-   ]
+   ],
+   "desc": "If held by a Metagross-Orion, this item allows it to Mega Evolve in battle."
   },
   "metalynxite": {
    "name": "Metalynxite",
@@ -15546,7 +15699,13 @@
    "megaEvolves": "Metalynx",
    "itemUser": [
     "Metalynx"
-   ]
+   ],
+   "desc": "If held by a Metalynx, this item allows it to Mega Evolve in battle."
+  },
+  "mewtwoarmor": {
+   "name": "Mewtwo Armor",
+   "desc": "Changes the form of the Pokemon holding it: Mewtwo-Armor.",
+   "shortDesc": "Changes the form of the Pokemon holding it: Mewtwo-Armor."
   },
   "milotite": {
    "name": "Milotite",
@@ -15572,7 +15731,8 @@
    "megaEvolves": "Minun-Orion",
    "itemUser": [
     "Minun-Orion"
-   ]
+   ],
+   "desc": "If held by a Minun-Orion, this item allows it to Mega Evolve in battle."
   },
   "mismagites": {
    "name": "Mismagite-S",
@@ -15580,7 +15740,8 @@
    "megaEvolves": "Mismagius-Orion",
    "itemUser": [
     "Mismagius-Orion"
-   ]
+   ],
+   "desc": "If held by a Mismagius-Orion, this item allows it to Mega Evolve in battle."
   },
   "ninetalites": {
    "name": "Ninetalite-S",
@@ -15588,7 +15749,8 @@
    "megaEvolves": "Ninetales-Orion",
    "itemUser": [
     "Ninetales-Orion"
-   ]
+   ],
+   "desc": "If held by a Ninetales-Orion, this item allows it to Mega Evolve in battle."
   },
   "noctowlites": {
    "name": "Noctowlite-S",
@@ -15596,7 +15758,8 @@
    "megaEvolves": "Noctowl-Orion",
    "itemUser": [
     "Noctowl-Orion"
-   ]
+   ],
+   "desc": "If held by a Noctowl-Orion, this item allows it to Mega Evolve in battle."
   },
   "nucleararbokite": {
    "name": "Nuclear Arbokite",
@@ -15604,7 +15767,8 @@
    "megaEvolves": "Arbok-Nuclear",
    "itemUser": [
     "Arbok-Nuclear"
-   ]
+   ],
+   "desc": "If held by an Arbok-Nuclear, this item allows it to Mega Evolve in battle."
   },
   "nuclearbaariettite": {
    "name": "Nuclear Baariettite",
@@ -15612,7 +15776,8 @@
    "megaEvolves": "Baariette-Nuclear",
    "itemUser": [
     "Baariette-Nuclear"
-   ]
+   ],
+   "desc": "If held by a Baariette-Nuclear, this item allows it to Mega Evolve in battle."
   },
   "nucleardramsamaite": {
    "name": "Nuclear Dramsamaite",
@@ -15620,7 +15785,8 @@
    "megaEvolves": "Dramsama-Nuclear",
    "itemUser": [
     "Dramsama-Nuclear"
-   ]
+   ],
+   "desc": "If held by a Dramsama-Nuclear, this item allows it to Mega Evolve in battle."
   },
   "nucleargyaradosite": {
    "name": "Nuclear Gyaradosite",
@@ -15628,7 +15794,8 @@
    "megaEvolves": "Gyarados-Nuclear",
    "itemUser": [
     "Gyarados-Nuclear"
-   ]
+   ],
+   "desc": "If held by a Gyarados-Nuclear, this item allows it to Mega Evolve in battle."
   },
   "nugget": {
    "name": "Nugget",
@@ -15641,12 +15808,18 @@
    "megaEvolves": "Oblivicorn",
    "itemUser": [
     "Oblivicorn"
-   ]
+   ],
+   "desc": "If held by an Oblivicorn, this item allows it to Mega Evolve in battle."
   },
   "pearl": {
    "name": "Pearl",
    "desc": "Custom item. Full effect text is not available in this data pack.",
    "shortDesc": "Custom item. Full effect text is not available in this data pack."
+  },
+  "peatblock": {
+   "name": "Peat Block",
+   "desc": "Evolves a Pokemon into Ursaluna.",
+   "shortDesc": "Evolves a Pokemon into Ursaluna."
   },
   "pidgeotites": {
    "name": "Pidgeotite-S",
@@ -15654,7 +15827,8 @@
    "megaEvolves": "Pidgeot-Orion",
    "itemUser": [
     "Pidgeot-Orion"
-   ]
+   ],
+   "desc": "If held by a Pidgeot-Orion, this item allows it to Mega Evolve in battle."
   },
   "plusites": {
    "name": "Plusite-S",
@@ -15662,7 +15836,8 @@
    "megaEvolves": "Plusle-Orion",
    "itemUser": [
     "Plusle-Orion"
-   ]
+   ],
+   "desc": "If held by a Plusle-Orion, this item allows it to Mega Evolve in battle."
   },
   "pokball": {
    "name": "Poké Ball",
@@ -15698,7 +15873,8 @@
    "megaEvolves": "Pyukumuku-Orion",
    "itemUser": [
     "Pyukumuku-Orion"
-   ]
+   ],
+   "desc": "If held by a Pyukumuku-Orion, this item allows it to Mega Evolve in battle."
   },
   "raggedpebble": {
    "name": "Ragged Pebble",
@@ -15711,7 +15887,8 @@
    "megaEvolves": "Raichu-Orion",
    "itemUser": [
     "Raichu-Orion"
-   ]
+   ],
+   "desc": "If held by a Raichu-Orion, this item allows it to Mega Evolve in battle."
   },
   "rapidashinites": {
    "name": "Rapidashinite-S",
@@ -15719,7 +15896,8 @@
    "megaEvolves": "Rapidash-Orion",
    "itemUser": [
     "Rapidash-Orion"
-   ]
+   ],
+   "desc": "If held by a Rapidash-Orion, this item allows it to Mega Evolve in battle."
   },
   "rarecandy": {
    "name": "Rare Candy",
@@ -15732,7 +15910,8 @@
    "megaEvolves": "Raticate-Orion",
    "itemUser": [
     "Raticate-Orion"
-   ]
+   ],
+   "desc": "If held by a Raticate-Orion, this item allows it to Mega Evolve in battle."
   },
   "reuniclite": {
    "name": "Reuniclite",
@@ -15749,7 +15928,13 @@
    "megaEvolves": "Reuniclus-Orion",
    "itemUser": [
     "Reuniclus-Orion"
-   ]
+   ],
+   "desc": "If held by a Reuniclus-Orion, this item allows it to Mega Evolve in battle."
+  },
+  "royaljelly": {
+   "name": "Royal Jelly",
+   "desc": "Evolves a Pokemon into Seikamater.",
+   "shortDesc": "Evolves a Pokemon into Seikamater."
   },
   "sablenites": {
    "name": "Sablenite-S",
@@ -15757,7 +15942,8 @@
    "megaEvolves": "Sableye-Orion",
    "itemUser": [
     "Sableye-Orion"
-   ]
+   ],
+   "desc": "If held by a Sableye-Orion, this item allows it to Mega Evolve in battle."
   },
   "sablenitetemporal": {
    "name": "Sablenite-Temporal",
@@ -15765,7 +15951,8 @@
    "megaEvolves": "Sableye-Temporal",
    "itemUser": [
     "Sableye-Temporal"
-   ]
+   ],
+   "desc": "If held by a Sableye-Temporal, this item allows it to Mega Evolve in battle."
   },
   "sagecandybar": {
    "name": "Sage Candy Bar",
@@ -15778,7 +15965,8 @@
    "megaEvolves": "Salamence-Orion",
    "itemUser": [
     "Salamence-Orion"
-   ]
+   ],
+   "desc": "If held by a Salamence-Orion, this item allows it to Mega Evolve in battle."
   },
   "sandaconites": {
    "name": "Sandaconite-S",
@@ -15786,7 +15974,8 @@
    "megaEvolves": "Sandaconda-Orion",
    "itemUser": [
     "Sandaconda-Orion"
-   ]
+   ],
+   "desc": "If held by a Sandaconda-Orion, this item allows it to Mega Evolve in battle."
   },
   "sawsbuckites": {
    "name": "Sawsbuckite-S",
@@ -15794,7 +15983,8 @@
    "megaEvolves": "Sawsbuck-Orion",
    "itemUser": [
     "Sawsbuck-Orion"
-   ]
+   ],
+   "desc": "If held by a Sawsbuck-Orion, this item allows it to Mega Evolve in battle."
   },
   "sceptilites": {
    "name": "Sceptilite-S",
@@ -15802,7 +15992,8 @@
    "megaEvolves": "Sceptile-Orion",
    "itemUser": [
     "Sceptile-Orion"
-   ]
+   ],
+   "desc": "If held by a Sceptile-Orion, this item allows it to Mega Evolve in battle."
   },
   "scizorites": {
    "name": "Scizorite-S",
@@ -15810,7 +16001,8 @@
    "megaEvolves": "Scizor-Orion",
    "itemUser": [
     "Scizor-Orion"
-   ]
+   ],
+   "desc": "If held by a Scizor-Orion, this item allows it to Mega Evolve in battle."
   },
   "scizoritetemporal": {
    "name": "Scizorite-Temporal",
@@ -15818,7 +16010,8 @@
    "megaEvolves": "Scizor-Temporal",
    "itemUser": [
     "Scizor-Temporal"
-   ]
+   ],
+   "desc": "If held by a Scizor-Temporal, this item allows it to Mega Evolve in battle."
   },
   "seismitoadites": {
    "name": "Seismitoadite-S",
@@ -15826,7 +16019,8 @@
    "megaEvolves": "Seismitoad-Orion",
    "itemUser": [
     "Seismitoad-Orion"
-   ]
+   ],
+   "desc": "If held by a Seismitoad-Orion, this item allows it to Mega Evolve in battle."
   },
   "sekrilite": {
    "name": "Sekrilite",
@@ -15834,7 +16028,8 @@
    "megaEvolves": "Sekrilon",
    "itemUser": [
     "Sekrilon"
-   ]
+   ],
+   "desc": "If held by a Sekrilon, this item allows it to Mega Evolve in battle."
   },
   "shadowmewtwonitex": {
    "name": "Shadow Mewtwonite X",
@@ -15842,7 +16037,8 @@
    "megaEvolves": "Mewtwo-Shadow",
    "itemUser": [
     "Mewtwo-Shadow"
-   ]
+   ],
+   "desc": "If held by a Mewtwo-Shadow, this item allows it to Mega Evolve in battle."
   },
   "sharpedonites": {
    "name": "Sharpedonite-S",
@@ -15850,7 +16046,8 @@
    "megaEvolves": "Sharpedo-Orion",
    "itemUser": [
     "Sharpedo-Orion"
-   ]
+   ],
+   "desc": "If held by a Sharpedo-Orion, this item allows it to Mega Evolve in battle."
   },
   "shiftrite": {
    "name": "Shiftrite",
@@ -15867,7 +16064,8 @@
    "megaEvolves": "Slowking-Orion",
    "itemUser": [
     "Slowking-Orion"
-   ]
+   ],
+   "desc": "If held by a Slowking-Orion, this item allows it to Mega Evolve in battle."
   },
   "smokeball": {
    "name": "Smoke Ball",
@@ -15880,7 +16078,8 @@
    "megaEvolves": "Snorlax-Temporal",
    "itemUser": [
     "Snorlax-Temporal"
-   ]
+   ],
+   "desc": "If held by a Snorlax-Temporal, this item allows it to Mega Evolve in battle."
   },
   "soothebell": {
    "name": "Soothe Bell",
@@ -15902,7 +16101,8 @@
    "megaEvolves": "Staraptor-Orion",
    "itemUser": [
     "Staraptor-Orion"
-   ]
+   ],
+   "desc": "If held by a Staraptor-Orion, this item allows it to Mega Evolve in battle."
   },
   "stardust": {
    "name": "Stardust",
@@ -15915,7 +16115,8 @@
    "megaEvolves": "Starmie-Orion",
    "itemUser": [
     "Starmie-Orion"
-   ]
+   ],
+   "desc": "If held by a Starmie-Orion, this item allows it to Mega Evolve in battle."
   },
   "starpiece": {
    "name": "Star Piece",
@@ -15937,7 +16138,8 @@
    "megaEvolves": "Steelix-Orion",
    "itemUser": [
     "Steelix-Orion"
-   ]
+   ],
+   "desc": "If held by a Steelix-Orion, this item allows it to Mega Evolve in battle."
   },
   "stunfiskite": {
    "name": "Stunfiskite",
@@ -15954,7 +16156,8 @@
    "megaEvolves": "Heracross-Subarctic",
    "itemUser": [
     "Heracross-Subarctic"
-   ]
+   ],
+   "desc": "If held by a Heracross-Subarctic, this item allows it to Mega Evolve in battle."
   },
   "sudowoodite": {
    "name": "Sudowoodite",
@@ -15971,7 +16174,8 @@
    "megaEvolves": "Sudowoodo-Orion",
    "itemUser": [
     "Sudowoodo-Orion"
-   ]
+   ],
+   "desc": "If held by a Sudowoodo-Orion, this item allows it to Mega Evolve in battle."
   },
   "sudowooditey": {
    "name": "Sudowoodite-Y",
@@ -15979,7 +16183,8 @@
    "megaEvolves": "Sudowoodo-Orion",
    "itemUser": [
     "Sudowoodo-Orion"
-   ]
+   ],
+   "desc": "If held by a Sudowoodo-Orion, this item allows it to Mega Evolve in battle."
   },
   "sunflorite": {
    "name": "Sunflorite",
@@ -15996,7 +16201,8 @@
    "megaEvolves": "Swampert-Orion",
    "itemUser": [
     "Swampert-Orion"
-   ]
+   ],
+   "desc": "If held by a Swampert-Orion, this item allows it to Mega Evolve in battle."
   },
   "swampertitetemporal": {
    "name": "Swampertite-Temporal",
@@ -16004,7 +16210,8 @@
    "megaEvolves": "Swampert-Temporal",
    "itemUser": [
     "Swampert-Temporal"
-   ]
+   ],
+   "desc": "If held by a Swampert-Temporal, this item allows it to Mega Evolve in battle."
   },
   "syrentideite": {
    "name": "Syrentideite",
@@ -16012,7 +16219,8 @@
    "megaEvolves": "Syrentide",
    "itemUser": [
     "Syrentide"
-   ]
+   ],
+   "desc": "If held by a Syrentide, this item allows it to Mega Evolve in battle."
   },
   "talonflamite": {
    "name": "Talonflamite",
@@ -16029,7 +16237,8 @@
    "megaEvolves": "Tentacruel-Orion",
    "itemUser": [
     "Tentacruel-Orion"
-   ]
+   ],
+   "desc": "If held by a Tentacruel-Orion, this item allows it to Mega Evolve in battle."
   },
   "tinymushroom": {
    "name": "Tiny Mushroom",
@@ -16047,7 +16256,8 @@
    "megaEvolves": "Tofagrif",
    "itemUser": [
     "Tofagrif"
-   ]
+   ],
+   "desc": "If held by a Tofagrif, this item allows it to Mega Evolve in battle."
   },
   "torterranites": {
    "name": "Torterranite-S",
@@ -16055,7 +16265,8 @@
    "megaEvolves": "Torterra-Orion",
    "itemUser": [
     "Torterra-Orion"
-   ]
+   ],
+   "desc": "If held by a Torterra-Orion, this item allows it to Mega Evolve in battle."
   },
   "toucannonite": {
    "name": "Toucannonite",
@@ -16072,7 +16283,8 @@
    "megaEvolves": "Toxtricity-Orion",
    "itemUser": [
     "Toxtricity-Orion"
-   ]
+   ],
+   "desc": "If held by a Toxtricity-Orion, this item allows it to Mega Evolve in battle."
   },
   "tsareenitex": {
    "name": "Tsareenite-X",
@@ -16080,7 +16292,8 @@
    "megaEvolves": "Tsareena-Orion",
    "itemUser": [
     "Tsareena-Orion"
-   ]
+   ],
+   "desc": "If held by a Tsareena-Orion, this item allows it to Mega Evolve in battle."
   },
   "tsareenitey": {
    "name": "Tsareenite-Y",
@@ -16088,7 +16301,13 @@
    "megaEvolves": "Tsareena-Orion",
    "itemUser": [
     "Tsareena-Orion"
-   ]
+   ],
+   "desc": "If held by a Tsareena-Orion, this item allows it to Mega Evolve in battle."
+  },
+  "typelessplate": {
+   "name": "Typeless Plate",
+   "desc": "Changes the form of the Pokemon holding it: Arceus-Typeless.",
+   "shortDesc": "Changes the form of the Pokemon holding it: Arceus-Typeless."
   },
   "typhlosionite": {
    "name": "Typhlosionite",
@@ -16099,13 +16318,19 @@
    ],
    "desc": "If held by Typhlosion, allows it to Mega Evolve."
   },
+  "tyranitararmor": {
+   "name": "Tyranitar Armor",
+   "desc": "Changes the form of the Pokemon holding it: Tyranitar-Armor.",
+   "shortDesc": "Changes the form of the Pokemon holding it: Tyranitar-Armor."
+  },
   "tyranitarites": {
    "name": "Tyranitarite-S",
    "megaStone": "Tyranitar-Orion-Mega",
    "megaEvolves": "Tyranitar-Orion",
    "itemUser": [
     "Tyranitar-Orion"
-   ]
+   ],
+   "desc": "If held by a Tyranitar-Orion, this item allows it to Mega Evolve in battle."
   },
   "unidentifiedfallenobject": {
    "name": "Unidentified Fallen Object",
@@ -16113,7 +16338,8 @@
    "megaEvolves": "S51-A",
    "itemUser": [
     "S51-A"
-   ]
+   ],
+   "desc": "If held by a S51-A, this item allows it to Mega Evolve in battle."
   },
   "ursalunites": {
    "name": "Ursalunite-S",
@@ -16121,7 +16347,8 @@
    "megaEvolves": "Ursaluna-Orion",
    "itemUser": [
     "Ursaluna-Orion"
-   ]
+   ],
+   "desc": "If held by an Ursaluna-Orion, this item allows it to Mega Evolve in battle."
   },
   "ursalunitetemporal": {
    "name": "Ursalunite-Temporal",
@@ -16129,7 +16356,8 @@
    "megaEvolves": "Ursaluna-Temporal",
    "itemUser": [
     "Ursaluna-Temporal"
-   ]
+   ],
+   "desc": "If held by an Ursaluna-Temporal, this item allows it to Mega Evolve in battle."
   },
   "utensitite": {
    "name": "Utensitite",
@@ -16137,7 +16365,8 @@
    "megaEvolves": "Utensitile",
    "itemUser": [
     "Utensitile"
-   ]
+   ],
+   "desc": "If held by an Utensitile, this item allows it to Mega Evolve in battle."
   },
   "venusaurites": {
    "name": "Venusaurite-S",
@@ -16145,7 +16374,8 @@
    "megaEvolves": "Venusaur-Orion",
    "itemUser": [
     "Venusaur-Orion"
-   ]
+   ],
+   "desc": "If held by a Venusaur-Orion, this item allows it to Mega Evolve in battle."
   },
   "venusauritetemporal": {
    "name": "Venusaurite-Temporal",
@@ -16153,7 +16383,8 @@
    "megaEvolves": "Venusaur-Temporal",
    "itemUser": [
     "Venusaur-Temporal"
-   ]
+   ],
+   "desc": "If held by a Venusaur-Temporal, this item allows it to Mega Evolve in battle."
   },
   "vespiquenites": {
    "name": "Vespiquenite-S",
@@ -16161,7 +16392,8 @@
    "megaEvolves": "Vespiquen-Orion",
    "itemUser": [
     "Vespiquen-Orion"
-   ]
+   ],
+   "desc": "If held by a Vespiquen-Orion, this item allows it to Mega Evolve in battle."
   },
   "victreebelites": {
    "name": "Victreebelite-S",
@@ -16169,7 +16401,13 @@
    "megaEvolves": "Victreebel-Orion",
    "itemUser": [
     "Victreebel-Orion"
-   ]
+   ],
+   "desc": "If held by a Victreebel-Orion, this item allows it to Mega Evolve in battle."
+  },
+  "volcaronadeltaarmor": {
+   "name": "Volcarona-Delta Armor",
+   "desc": "Changes the form of the Pokemon holding it: Volcarona-Delta-Armor.",
+   "shortDesc": "Changes the form of the Pokemon holding it: Volcarona-Delta-Armor."
   },
   "whimsicottite": {
    "name": "Whimsicottite",
@@ -16177,7 +16415,8 @@
    "megaEvolves": "Whimsicott",
    "itemUser": [
     "Whimsicott"
-   ]
+   ],
+   "desc": "If held by a Whimsicott, this item allows it to Mega Evolve in battle."
   },
   "whimsicottitetemporal": {
    "name": "Whimsicottite-Temporal",
@@ -16185,7 +16424,8 @@
    "megaEvolves": "Whimsicott-Temporal",
    "itemUser": [
     "Whimsicott-Temporal"
-   ]
+   ],
+   "desc": "If held by a Whimsicott-Temporal, this item allows it to Mega Evolve in battle."
   },
   "wiggnites": {
    "name": "Wiggnite-S",
@@ -16193,7 +16433,8 @@
    "megaEvolves": "Wigglytuff-Orion",
    "itemUser": [
     "Wigglytuff-Orion"
-   ]
+   ],
+   "desc": "If held by a Wigglytuff-Orion, this item allows it to Mega Evolve in battle."
   },
   "wiggnitetemporal": {
    "name": "Wiggnite-Temporal",
@@ -16201,7 +16442,8 @@
    "megaEvolves": "Wigglytuff-Temporal",
    "itemUser": [
     "Wigglytuff-Temporal"
-   ]
+   ],
+   "desc": "If held by a Wigglytuff-Temporal, this item allows it to Mega Evolve in battle."
   },
   "wobbnites": {
    "name": "Wobbnite-S",
@@ -16209,7 +16451,8 @@
    "megaEvolves": "Wobbuffet-Orion",
    "itemUser": [
     "Wobbuffet-Orion"
-   ]
+   ],
+   "desc": "If held by a Wobbuffet-Orion, this item allows it to Mega Evolve in battle."
   },
   "wok": {
    "name": "Wok",
@@ -16217,7 +16460,8 @@
    "megaEvolves": "Ludicolo-Egho",
    "itemUser": [
     "Ludicolo-Egho"
-   ]
+   ],
+   "desc": "If held by a Ludicolo-Egho, this item allows it to Mega Evolve in battle."
   },
   "wyrdeeritetemporal": {
    "name": "Wyrdeerite-Temporal",
@@ -16225,7 +16469,8 @@
    "megaEvolves": "Wyrdeer-Temporal",
    "itemUser": [
     "Wyrdeer-Temporal"
-   ]
+   ],
+   "desc": "If held by a Wyrdeer-Temporal, this item allows it to Mega Evolve in battle."
   },
   "xatunites": {
    "name": "Xatunite-S",
@@ -16233,7 +16478,8 @@
    "megaEvolves": "Xatu-Orion",
    "itemUser": [
     "Xatu-Orion"
-   ]
+   ],
+   "desc": "If held by a Xatu-Orion, this item allows it to Mega Evolve in battle."
   },
   "zebstrikite": {
    "name": "Zebstrikite",
@@ -16243,6 +16489,11 @@
     "Zebstrika"
    ],
    "desc": "If held by Zebstrika, allows it to Mega Evolve."
+  },
+  "zekromarmor": {
+   "name": "Zekrom Armor",
+   "desc": "Changes the form of the Pokemon holding it: Zekrom-Armor.",
+   "shortDesc": "Changes the form of the Pokemon holding it: Zekrom-Armor."
   },
   "zoronite": {
    "name": "Zoronite",

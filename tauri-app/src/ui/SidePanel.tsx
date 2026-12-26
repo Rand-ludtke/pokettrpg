@@ -3,6 +3,7 @@ import { withPublicBase } from '../utils/publicBase';
 import TypeIcon from '../components/TypeIcon';
 import { BattlePokemon, Pokemon } from '../types';
 import { spriteUrl, loadShowdownDex, normalizeName, speciesAbilityOptions, toPokemon, prepareBattle, mapMoves, isMoveLegalForSpecies, formatShowdownSet, parseShowdownTeam, speciesFormesInfo, eligibleMegaFormForItem, computeRealStats, loadTeams, saveTeams, createTeam, iconUrl, placeholderSpriteDataURL, getTeamMaxSize, isTeamFull, DEFAULT_TEAM_SIZE, saveCustomFusionSprite, saveCustomSprite, listPokemonSpriteOptions, fetchFusionVariants, cacheSpriteSelectionLocally, clearCustomSprites, clearSpriteSettings, resyncSpriteCatalog, getFusionApiBases, IFD_CDN_BASE, cacheIfdSprite, nameToDexNum, dexNumToName, type PokemonSpriteOption } from '../data/adapter';
+import { checkEvolution, evolutionTargets, type EvolutionCheck } from '../data/evolution';
 import { AVAILABLE_HATS, HatId, HatPicker, SpriteWithHat } from './SpriteWithHat';
 import { FusionCreator } from './FusionCreator';
 import { SpriteModeToggle, VariantPicker } from './SpriteVariantSelector';
@@ -512,16 +513,9 @@ export function SidePanel({ selected, boxes, onAdd, onChangeAbility, onAddToSlot
   }, [dex, sortedMoves, speciesInput, selected.species, selected.name, selected.fusion]);
 
   // Check for available evolutions
-  interface EvoOption {
+  interface EvoOption extends EvolutionCheck {
     name: string;
     id: string;
-    method: string;
-    detail: string;
-    canEvolve: boolean;
-    reason?: string;
-    status: 'green' | 'gray' | 'red';
-    requiredItem?: string;
-    consumeItem?: boolean;
   }
 
   type CharacterInventorySection = { key: string; label: string; lines: string };
@@ -606,151 +600,21 @@ export function SidePanel({ selected, boxes, onAdd, onChangeAbility, onAddToSlot
   }, [parseInventoryLines]);
 
   const evolutionOptions = useMemo((): EvoOption[] => {
-    if (!dex || !dex.pokedex) return [];
-    const speciesId = normalizeName(resolveSpeciesName());
-    const entry = dex.pokedex[speciesId];
-    if (!entry?.evos || entry.evos.length === 0) return [];
-
-    // PBS-derived packs (Soulstones) list evolutions with bare canonical
-    // species names ("CONKELDURR") next to the forme-specific target
-    // ("Conkeldurr-Orion"). Drop the bare duplicate when a same-suffix
-    // target exists so no misleading plain-species option is offered.
-    const nameOf = (n: string) => String(dex.pokedex[normalizeName(n)]?.name || n);
-    const suffixOf = (n: string) => {
-      const s = String(n || '');
-      const i = s.lastIndexOf('-');
-      return i > 0 ? s.slice(i + 1) : '';
-    };
-    const curSuffix = suffixOf(String((entry as any).name || ''));
-    const evoNames = curSuffix
-      ? entry.evos.filter((n: string) => {
-          if (suffixOf(nameOf(n))) return true;
-          const bareBase = nameOf(n);
-          return !entry.evos.some((o: string) => o !== n && nameOf(o) === `${bareBase}-${curSuffix}`);
-        })
-      : entry.evos;
-    if (evoNames.length === 0) return [];
-
-    const currentLevel = selected.level;
-
-    return evoNames.map((evoName: string) => {
-      const evoId = normalizeName(evoName);
-      const evoEntry = dex.pokedex[evoId];
-      if (!evoEntry) return null;
-
-      let method = '';
-      let detail = '';
-      let canEvolve = false;
-      let reason = '';
-      let status: 'green' | 'gray' | 'red' = 'red';
-      let requiredItem: string | undefined;
-      let consumeItem = false;
-
-      // Check evolution type. SS2-style packs store evolution fields on the
-      // pre-evolution species rather than on the evolution target — fall back
-      // to the current species entry when the target carries no evo data,
-      // otherwise the UI shows "Special method: other" gibberish.
-      const hasOwnEvoData = !!(evoEntry.evoType || evoEntry.evoLevel || evoEntry.evoItem || evoEntry.evoCondition || evoEntry.evoMove);
-      const evoSource: any = hasOwnEvoData ? evoEntry : (entry as any);
-      const evoType = evoSource.evoType || (evoSource.evoLevel ? 'levelUp' : 'other');
-      const evoLevel = evoSource.evoLevel;
-      const evoItem = evoSource.evoItem;
-      const evoCondition = evoSource.evoCondition;
-      const evoMove = evoSource.evoMove;
-
-      if (evoType === 'levelUp' || evoType === 'levelExtra' || evoType === undefined) {
-        if (evoLevel) {
-          method = `Level ${evoLevel}`;
-          detail = `Level to ${evoLevel} or higher`;
-          canEvolve = currentLevel >= evoLevel;
-          if (!canEvolve) reason = `Needs level ${evoLevel}`;
-        } else {
-          method = 'Level up';
-          detail = 'Level up once';
-          canEvolve = true;
-        }
-        if (evoCondition) {
-          method += ` (${evoCondition})`;
-          detail += ` — ${evoCondition}`;
-        }
-        status = canEvolve ? 'green' : 'red';
-      } else if (evoType === 'useItem') {
-        method = evoItem || 'Evolution Item';
-        requiredItem = evoItem;
-        consumeItem = !!requiredItem;
-        const count = requiredItem ? getInventoryItemCount(requiredItem) : 0;
-        detail = requiredItem ? `Use ${requiredItem} (Bag: ${count})` : 'Use the required evolution item';
-        canEvolve = !!requiredItem && count > 0;
-        if (!canEvolve) reason = `Needs ${evoItem} in Character Sheet inventory`;
-        status = canEvolve ? 'green' : 'gray';
-      } else if (evoType === 'levelFriendship') {
-        method = 'Friendship';
-        detail = 'High friendship required';
-        canEvolve = true; // TTRPG: assume friendship is met
-        status = 'green';
-      } else if (evoType === 'trade') {
-        method = evoItem ? `Trade with ${evoItem}` : 'Trade';
-        detail = evoItem ? `Trade while using ${evoItem}` : 'Trade this Pokemon';
-        if (evoItem) {
-          requiredItem = evoItem;
-          consumeItem = true;
-          const count = getInventoryItemCount(evoItem);
-          detail = `Trade with ${evoItem} (Bag: ${count})`;
-          canEvolve = count > 0;
-          if (!canEvolve) reason = `Needs ${evoItem} in Character Sheet inventory`;
-        } else {
-          canEvolve = true;
-        }
-        status = canEvolve ? 'green' : 'gray';
-      } else if (evoType === 'levelHold') {
-        const holdItem = evoItem || 'required item';
-        requiredItem = evoItem;
-        consumeItem = false;
-        if (evoLevel) {
-          method = `Level ${evoLevel} holding ${holdItem}`;
-          detail = `Level to ${evoLevel}+ while holding ${holdItem}`;
-          canEvolve = currentLevel >= evoLevel;
-          if (!canEvolve) reason = `Needs level ${evoLevel}`;
-        } else {
-          method = `Level up holding ${holdItem}`;
-          detail = `Level up while holding ${holdItem}`;
-          canEvolve = true;
-        }
-        status = canEvolve ? 'green' : 'red';
-      } else if (evoType === 'levelMove') {
-        method = evoMove ? `Learn ${evoMove}` : 'Learn required move';
-        detail = evoMove ? `Know ${evoMove}` : 'Know required move';
-        const moveId = normalizeName(evoMove || '');
-        canEvolve = selected.moves.some(m => normalizeName(m.name) === moveId);
-        if (!canEvolve) reason = `Needs move ${evoMove}`;
-        status = canEvolve ? 'green' : 'red';
-      } else {
-        method = evoCondition || 'Special method';
-        detail = evoCondition || 'Evolves through a special method defined in the species data';
-        canEvolve = false;
-        reason = detail;
-        status = 'gray';
-      }
-
-      if (evoCondition && evoType !== 'levelMove') {
-        method += ` (${evoCondition})`;
-        if (!detail) detail = evoCondition;
-      }
-
-      if (!detail) detail = method;
-
-      return { name: evoEntry.name, id: evoId, method, detail, canEvolve, reason, status, requiredItem, consumeItem };
-    }).filter(Boolean) as EvoOption[];
+    const entry = dex?.pokedex?.[normalizeName(resolveSpeciesName())];
+    if (!dex || !entry) return [];
+    return evolutionTargets(entry, dex.pokedex).map(({ id, entry: evo }) => ({
+      name: evo.name,
+      id,
+      ...checkEvolution(selected, evo, dex.pokedex, getInventoryItemCount),
+    }));
   }, [dex, selected, getInventoryItemCount]);
 
   // Handle evolution
   const handleEvolve = async (evo: EvoOption) => {
     if (!dex) return;
-    if (!evo.canEvolve) return;
-    if (evo.requiredItem && evo.consumeItem) {
-      const consumed = consumeInventoryItem(evo.requiredItem);
-      if (!consumed) return;
-    }
+    if (evo.blockedBy) return;
+    if (evo.askPlayer && !confirm(`${evo.name}\n${evo.askPlayer}\n\nThe app can't check this. Has it been met?`)) return;
+    if (evo.consumes && !consumeInventoryItem(evo.consumes)) return;
 
     const evoId = evo.id;
     const p0 = toPokemon(evoId, dex.pokedex, selected.level);
@@ -764,7 +628,7 @@ export function SidePanel({ selected, boxes, onAdd, onChangeAbility, onAddToSlot
     }
     
     // Preserve shiny and moves; evolution items consumed from inventory are not held afterward
-    p0.item = evo.consumeItem ? undefined : (selected as any).item;
+    p0.item = evo.consumes ? undefined : (selected as any).item;
     p0.shiny = selected.shiny;
     // Keep current moves if legal, otherwise use evolved species defaults
     const evoLearnset = dex.learnsets[evoId];
@@ -2585,10 +2449,10 @@ export function SidePanel({ selected, boxes, onAdd, onChangeAbility, onAddToSlot
                   <button
                     key={evo.id}
                     onClick={() => handleEvolve(evo)}
-                    disabled={!evo.canEvolve}
+                    disabled={!!evo.blockedBy}
                     className="mini"
-                    style={{opacity: evo.canEvolve ? 1 : 0.8}}
-                    title={evo.method + (evo.reason ? ` (${evo.reason})` : '')}
+                    style={{opacity: evo.blockedBy ? 0.8 : 1}}
+                    title={evo.blockedBy || (evo.askPlayer ? `${evo.method}. You confirm it was met.` : evo.method)}
                   >
                     <span
                       style={{
@@ -2597,7 +2461,7 @@ export function SidePanel({ selected, boxes, onAdd, onChangeAbility, onAddToSlot
                         height: 8,
                         borderRadius: '50%',
                         marginRight: 6,
-                        background: evo.status === 'green' ? '#38d66b' : evo.status === 'gray' ? '#9aa0a6' : '#e14949',
+                        background: evo.blockedBy ? '#e14949' : evo.askPlayer ? '#f0b429' : '#38d66b',
                         border: '1px solid rgba(0,0,0,0.35)',
                         verticalAlign: 'middle',
                       }}
@@ -2609,7 +2473,7 @@ export function SidePanel({ selected, boxes, onAdd, onChangeAbility, onAddToSlot
               <div style={{marginTop:6, display:'grid', gap:4}}>
                 {evolutionOptions.map(evo => (
                   <div key={`${evo.id}-detail`} style={{fontSize:'0.75em', color:'var(--text-dim)'}}>
-                    {evo.name}: {evo.detail}{evo.reason && !evo.canEvolve ? ` - ${evo.reason}` : ''}
+                    {evo.name}: {evo.method}{evo.blockedBy ? ` - ${evo.blockedBy}` : evo.askPlayer ? ' - your call' : ''}
                   </div>
                 ))}
               </div>

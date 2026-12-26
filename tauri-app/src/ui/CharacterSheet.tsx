@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { withPublicBase } from '../utils/publicBase';
-import { spriteUrl, loadShowdownDataJson } from '../data/adapter';
+import { spriteUrl, loadShowdownDex } from '../data/adapter';
 import { getClient } from '../net/pokettrpgClient';
 import { getCustomItems } from '../data/adapter';
 import { TRAINER_TRAITS } from '../data/trainerTraits';
@@ -213,12 +213,12 @@ export function CharacterSheet() {
 	useEffect(()=>{ try { localStorage.setItem('ttrpg.trainerSprite', trainerSprite); } catch {} }, [trainerSprite]);
 	useEffect(() => { client.setTrainerSprite(trainerSprite); }, [client, trainerSprite]);
 	useEffect(()=>{ try { if (trainerImage) localStorage.setItem('ttrpg.trainerImage', trainerImage); else localStorage.removeItem('ttrpg.trainerImage'); } catch {} }, [trainerImage]);
-	// Fetch items.json for inventory enhancements
+	// Every item in the game, including the fan-game ones, for inventory suggestions
 	useEffect(()=>{
 		let cancelled=false;
 		(async()=>{
 			try {
-				const json = await loadShowdownDataJson<Record<string, any>>('items.json', { defaultValue: {} });
+				const json: Record<string, any> = (await loadShowdownDex()).items;
 				if(cancelled) return;
 				// Normalize into id->entry map; id function replicates PS toID semantics
 				const toID = (s:string)=> s.toLowerCase().replace(/[^a-z0-9]+/g,'');
