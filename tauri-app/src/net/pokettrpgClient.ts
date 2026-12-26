@@ -324,8 +324,17 @@ const CURRENT_HOST = 'pokettrpg-app.pokemondnd.xyz';
 const LOBBY_ROOM_ID = 'global-lobby';
 /** Set while a battle is running, so a page refresh reconnects by itself. */
 const ACTIVE_BATTLE_KEY = 'ttrpg.activeBattle';
+/** The battle map this person is in: { roomId, role }. Survives a page refresh. */
+const ACTIVE_MAP_KEY = 'ttrpg.activeMap';
 export function hasUnfinishedBattle(): boolean {
   try { return !!window.localStorage?.getItem(ACTIVE_BATTLE_KEY); } catch { return false; }
+}
+
+function readActiveMap(): { roomId: string; role: 'player' | 'spectator' } | null {
+  try {
+    const saved = JSON.parse(window.localStorage?.getItem(ACTIVE_MAP_KEY) || 'null');
+    return typeof saved?.roomId === 'string' ? { roomId: saved.roomId, role: saved.role === 'spectator' ? 'spectator' : 'player' } : null;
+  } catch { return null; }
 }
 
 function isTauriApp(): boolean {
@@ -366,6 +375,8 @@ export class PoketTRPGClient {
   battleNeedsSwitch = new Map<string, any>();
   roomChallenges = new Map<string, ChallengeSummary[]>();
   mapStates = new Map<string, MapState>();
+  /** Map we are in. The server forgets us on every lost connection, so we ask to join again. */
+  activeMap: { roomId: string; role: 'player' | 'spectator' } | null = readActiveMap();
 
   /** Tracks in-flight sendAction calls awaiting server confirmation */
   private pendingSendAction: { roomId: string; playerId: string; action: any; seq?: number; retries: number; timer: ReturnType<typeof setTimeout> | null } | null = null;
@@ -458,6 +469,8 @@ export class PoketTRPGClient {
     this.battlePrompts.clear();
     this.battleNeedsSwitch.clear();
     this.roomChallenges.clear();
+    this.mapStates.clear();
+    this.setActiveMap(null);
     this.autoJoinedBattleRooms.clear();
     this.battleRoomHints.clear();
     this.battleRoomByPlayerKey.clear();
@@ -745,6 +758,8 @@ export class PoketTRPGClient {
       if (!roomId) return;
       this.rooms.delete(roomId);
       this.clearBattle(roomId);
+      this.mapStates.delete(roomId);
+      if (this.activeMap?.roomId === roomId) this.setActiveMap(null);
       this.autoJoinedBattleRooms.delete(roomId);
       this.forgetChatRoom(roomId);
       this.emitter.emit('roomRemove', roomId);
@@ -1034,6 +1049,7 @@ export class PoketTRPGClient {
   }
 
   private async ensureRoomsSnapshot() {
+    const before = new Map(this.rooms);
     try {
       const res = await fetch(`${this.apiBase}/api/rooms`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1041,6 +1057,8 @@ export class PoketTRPGClient {
       // Servers from before this version list players by name only here. The socket sends the
       // same list with ids, so keep that one rather than replacing it with a poorer copy.
       if (rooms.some((room) => (room.players as unknown[] | undefined)?.some((p) => typeof p === 'string'))) return;
+      // Rooms made or changed while this list was on its way are newer than the list.
+      const newer = Array.from(this.rooms.values()).filter((room) => before.get(room.id) !== room);
       this.rooms.clear();
       for (const room of rooms) {
         const summary: RoomSummary = {
@@ -1056,6 +1074,7 @@ export class PoketTRPGClient {
         this.rooms.set(summary.id, summary);
         this.observeLobbyPresence(summary.id, summary.name);
       }
+      for (const room of newer) this.rooms.set(room.id, room);
       this.emitter.emit('roomsSnapshot', this.getRooms());
     } catch (err) {
       console.warn('Failed to load rooms snapshot', err);
@@ -1098,9 +1117,23 @@ export class PoketTRPGClient {
       payload.avatar = trainerSprite;
     }
     this.send('joinRoom', payload);
+    if (this.rooms.get(roomId)?.roomType === 'map') this.setActiveMap({ roomId, role });
+  }
+
+  private setActiveMap(next: { roomId: string; role: 'player' | 'spectator' } | null) {
+    this.activeMap = next;
+    try {
+      if (next) window.localStorage?.setItem(ACTIVE_MAP_KEY, JSON.stringify(next));
+      else window.localStorage?.removeItem(ACTIVE_MAP_KEY);
+    } catch {}
+  }
+
+  deleteMapRoom(roomId: string) {
+    this.send('deleteMapRoom', { roomId });
   }
 
   leaveRoom(roomId: string) {
+    if (this.activeMap?.roomId === roomId) this.setActiveMap(null);
     this.send('leaveRoom', { roomId });
   }
 
@@ -1657,6 +1690,7 @@ export class PoketTRPGClient {
   private rejoinActiveBattleRooms() {
     // Rejoin lobby
     this.joinRoom(LOBBY_ROOM_ID, 'player');
+    if (this.activeMap) this.joinRoom(this.activeMap.roomId, this.activeMap.role);
     // Rejoin any battle rooms we have state for — the server's joinRoom handler
     // detects disconnectedPlayers and restores our slot, re-sends battleStarted + prompts
     for (const roomId of this.battleStates.keys()) {
