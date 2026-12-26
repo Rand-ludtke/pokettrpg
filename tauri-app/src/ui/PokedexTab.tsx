@@ -3,6 +3,8 @@ import { BattlePokemon } from '../types';
 import { CustomDexBuilder } from './CustomDexBuilder';
 import { adapter as adapterUtils } from '../data/adapterPublic';
 import type { DexSpecies } from '../data/adapterPublic';
+import { evolutionMethod } from '../data/evolution';
+import { EvolutionTree } from './EvolutionTree';
 type SpriteSlot =
   | 'front' | 'shiny' | 'back' | 'back-shiny'
   | 'gen5' | 'gen5-shiny' | 'gen5-back' | 'gen5-back-shiny'
@@ -386,100 +388,6 @@ function PokemonDetail({ pokemon, dexData, onNavigate, onMakeForme, onAddToPC }:
     setPokemonSpriteUrl(next.src);
   }, [spriteId]);
   
-  // PBS-derived packs (Soulstones) list evolutions with bare canonical species
-  // names ("CONKELDURR") next to the forme-specific target ("Conkeldurr-Orion").
-  // When the viewed species carries a form suffix (e.g. "Orion") and another
-  // candidate is "<bare>-<suffix>", drop the bare one so the chain does not
-  // show misleading plain-species stages.
-  const dedupeFormeEvos = (evos: string[] | undefined, currentName?: string): string[] => {
-    if (!Array.isArray(evos) || evos.length < 2) return evos || [];
-    const nameOf = (n: string) => String(dexData.pokedex[toID(n)]?.name || n);
-    const suffixOf = (n: string) => {
-      const s = String(n || '');
-      const i = s.lastIndexOf('-');
-      return i > 0 ? s.slice(i + 1) : '';
-    };
-    const curSuffix = suffixOf(String(currentName || ''));
-    if (!curSuffix) return evos;
-    return evos.filter((n) => {
-      if (suffixOf(nameOf(n))) return true; // forme-specific targets always kept
-      const bareBase = nameOf(n);
-      return !evos.some((o) => o !== n && nameOf(o) === `${bareBase}-${curSuffix}`);
-    });
-  };
-
-  // Evolution-condition fields live in different places depending on the data
-  // pack: canonical Showdown stores them on the evolved species, while
-  // PBS-derived packs (Soulstones) store them on the pre-evolution (and copy
-  // them onto final forms). Resolve in this order:
-  //   1. own fields, unless this species still evolves AND the prevo carries
-  //      its own evo fields (PBS style — the prevo's fields describe the
-  //      evolution INTO this species),
-  //   2. the prevo entry's fields (PBS style),
-  //   3. default "Level up".
-  const hasEvoData = (s: Species) =>
-    !!(s.evoType || s.evoLevel || s.evoItem || s.evoCondition || s.evoMove);
-  const getEvoMethod = (evo: Species) => {
-    const prevoEntry = evo.prevo ? dexData.pokedex[toID(evo.prevo)] : undefined;
-    const ownHas = hasEvoData(evo);
-    const prevoHas = !!(prevoEntry && hasEvoData(prevoEntry));
-    let source: Species = evo;
-    if (!ownHas && prevoHas) {
-      source = prevoEntry!;
-    } else if (ownHas && prevoHas && (evo.evos?.length || 0) > 0) {
-      source = prevoEntry!; // PBS style: fields live on the pre-evolution
-    }
-    const condition = source.evoCondition ? ` (${source.evoCondition})` : '';
-    const lvl = source.evoLevel ? `Lv. ${source.evoLevel}` : '';
-    switch (source.evoType) {
-      case 'levelExtra': return lvl ? `${lvl}${condition}` : `Level up${condition}`;
-      case 'levelFriendship': return lvl ? `${lvl} with high friendship${condition}` : `Level up with high friendship${condition}`;
-      case 'levelHold': return `${lvl ? lvl + ' ' : 'Level up '}while holding ${source.evoItem || 'required item'}${condition}`;
-      case 'useItem': return `Use ${source.evoItem || 'required evolution item'}${condition}`;
-      case 'levelMove': return source.evoMove ? `${lvl ? lvl + ' while' : 'Level up while'} knowing ${source.evoMove}${condition}` : `${lvl || 'Level up'}${condition}`;
-      case 'trade': return source.evoItem
-        ? `Trade while holding ${source.evoItem}${condition}`
-        : `Trade${condition}`;
-      case 'other': return source.evoCondition ? `Special: ${source.evoCondition}` : 'Special evolution condition';
-      default: return lvl ? `${lvl}${condition}` : `Level up${condition}`;
-    }
-  };
-
-  // Get evolution chain
-  const getEvoChain = () => {
-    let basic: Species = pokemon;
-    while (basic.prevo && dexData.pokedex[toID(basic.prevo)]) {
-      basic = dexData.pokedex[toID(basic.prevo)];
-    }
-
-    const chain: Species[][] = [];
-    let current: Species[] = [basic];
-    const allSeen = new Set<string>(); // cross-stage dedup
-
-    while (current.length > 0) {
-      chain.push(current);
-      for (const m of current) allSeen.add(m.id);
-      const next: Species[] = [];
-      const nextSeen = new Set<string>();
-      for (const mon of current) {
-        if (mon.evos) {
-          for (const evo of dedupeFormeEvos(mon.evos, mon.name)) {
-            const evoMon = dexData.pokedex[toID(evo)];
-            if (evoMon && !nextSeen.has(evoMon.id) && !allSeen.has(evoMon.id)) {
-              nextSeen.add(evoMon.id);
-              next.push(evoMon);
-            }
-          }
-        }
-      }
-      current = next;
-    }
-
-    return chain;
-  };
-
-  const evoChain = getEvoChain();
-  
   // Grass Knot power
   const gkPower = pokemon.weightkg >= 200 ? 120 : pokemon.weightkg >= 100 ? 100 : 
                   pokemon.weightkg >= 50 ? 80 : pokemon.weightkg >= 25 ? 60 : 
@@ -772,52 +680,15 @@ function PokemonDetail({ pokemon, dexData, onNavigate, onMakeForme, onAddToPC }:
       <dl style={{ margin: '16px 0 0' }}>
         <dt style={{ fontSize: 9, fontWeight: 'bold', color: '#777' }}>Evolution:</dt>
         <dd style={{ margin: 0, padding: '0 0 0 10px' }}>
-          {evoChain.length > 1 ? (
-            <table style={{ borderSpacing: 0 }}>
-              <tbody>
-                <tr>
-                  {evoChain.map((stage, i) => (
-                    <React.Fragment key={i}>
-                      {i > 0 && (
-                        <td style={{ padding: '0 8px', fontSize: 21, verticalAlign: 'middle' }}>
-                          <span title={Array.from(new Set(stage.map(mon => mon.prevo ? getEvoMethod(mon) : '').filter(Boolean))).join(' / ')}>→</span>
-                        </td>
-                      )}
-                      <td style={{ verticalAlign: 'top' }}>
-                        {stage.map(mon => (
-                          <div 
-                            key={mon.id}
-                            style={{ 
-                              padding: '4px 8px',
-                              background: mon.id === pokemon.id ? 'rgba(100,200,255,0.15)' : 'transparent',
-                              borderRadius: 4,
-                              cursor: mon.id !== pokemon.id ? 'pointer' : 'default',
-                            }}
-                            onClick={() => mon.id !== pokemon.id && onNavigate(mon.id, 'pokemon')}
-                          >
-                            <PokemonIcon pokemon={mon} />
-                            <span style={{ fontSize: 11 }}>
-                              {mon.forme ? <>{mon.baseSpecies}<small>-{mon.forme}</small></> : mon.name}
-                            </span>
-                            {mon.prevo && (
-                              <div style={{ fontSize: 10, color: '#888', marginLeft: 22 }}>
-                                {getEvoMethod(mon)}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </td>
-                    </React.Fragment>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
-          ) : (
-            <em style={{ color: '#888' }}>Does not evolve</em>
-          )}
+          <EvolutionTree
+            pokemon={pokemon}
+            pokedex={dexData.pokedex}
+            renderIcon={mon => <PokemonIcon pokemon={mon} />}
+            onNavigate={id => onNavigate(id, 'pokemon')}
+          />
           {pokemon.prevo && (
             <div style={{ fontSize: 11, color: '#888', marginTop: 4 }}>
-              Evolves from {dexData.pokedex[toID(pokemon.prevo)]?.name || pokemon.prevo} ({getEvoMethod(pokemon)})
+              Evolves from {dexData.pokedex[toID(pokemon.prevo)]?.name || pokemon.prevo} ({evolutionMethod(pokemon, dexData.pokedex)})
             </div>
           )}
         </dd>

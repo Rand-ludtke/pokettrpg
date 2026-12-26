@@ -21,14 +21,15 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 HOST = "192.168.10.117"
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # deploys the checkout this script is in
 USER = "randl"
 from pi_secret import PASSWORD, SUDO_PASSWORD  # kept out of the repository
 
-LOCAL_ENGINE = r"D:\GitHub\pokettrpg\pokemonttrpg-backend\dist\sync-ps-engine.js"
+LOCAL_ENGINE = os.path.join(REPO, "pokemonttrpg-backend", "dist", "sync-ps-engine.js")
 REMOTE_ENGINE = "/home/randl/pokettrpg/pokemonttrpg-backend/dist/sync-ps-engine.js"
-LOCAL_SERVER = r"D:\GitHub\pokettrpg\pokemonttrpg-backend\dist\server\index.js"
+LOCAL_SERVER = os.path.join(REPO, "pokemonttrpg-backend", "dist", "server", "index.js")
 REMOTE_SERVER = "/home/randl/pokettrpg/pokemonttrpg-backend/dist/server/index.js"
-LOCAL_DIST_MOVES = r"D:\GitHub\pokettrpg\pokemonttrpg-backend\dist\data\moves.js"
+LOCAL_DIST_MOVES = os.path.join(REPO, "pokemonttrpg-backend", "dist", "data", "moves.js")
 REMOTE_DIST_MOVES = "/home/randl/pokettrpg/pokemonttrpg-backend/dist/data/moves.js"
 # Loader baseRoots on the Pi resolve to these (relative to dist/ and cwd):
 REMOTE_DATA_ROOTS = [
@@ -36,7 +37,7 @@ REMOTE_DATA_ROOTS = [
 ]
 # Override packs the fixed loader needs on the Pi (relative to data root):
 
-LOCAL_DATA_ROOT = r"D:\GitHub\pokettrpg\tauri-app\public\data"
+LOCAL_DATA_ROOT = os.path.join(REPO, "tauri-app", "public", "data")
 
 # Every pack the battle engine reads. This used to be a hand-kept list of a few files
 # (one with a wrong name), so the Pi could run an older dex than the app.

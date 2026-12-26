@@ -1,11 +1,12 @@
 """
 Deploy the Silkweave family (17 spider Pokemon, Petalurk's seasonal forms and the Mega Evolutions) to the Pi.
 
-    python scripts/deploy-silkweave.py            (asks for the Pi password; nothing is stored)
+    python scripts/deploy-silkweave.py
+    python scripts/deploy-silkweave.py --no-restart  (upload only; pi-deploy-backend.py restarts afterwards)
     python scripts/deploy-silkweave.py --check    (connect and compare only, upload nothing)
 
 Steps:
-  1. Connect (password typed at the prompt, or the PI_PASSWORD environment variable if you set it yourself).
+  1. Connect (password from pi_secret.py).
   2. Back up every remote file this replaces as <file>.bak-silkweave (once; a second run keeps the first backup).
   3. Upload the data packs, the backend custom dex, the battle engine (Silkweave wiring and the fix that lets custom
      high-crit moves keep their crit ratio) + Silkweave handlers, the Showdown data
@@ -16,7 +17,6 @@ Rollback: copy each <file>.bak-silkweave back over its file and restart the serv
 """
 from __future__ import annotations
 
-import getpass
 import hashlib
 import json
 import os
@@ -26,12 +26,14 @@ from pathlib import Path
 
 import paramiko
 
+from pi_secret import PASSWORD  # kept out of the repository
+
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 HOST = "192.168.10.117"
 USER = "randl"
-LOCAL = Path(r"D:\GitHub\pokettrpg")
+LOCAL = Path(__file__).resolve().parents[1]     # deploys the checkout this script is in
 REMOTE = "/home/randl/pokettrpg"
 SPECIES = ["silkbit", "tensilk", "arbaloom", "triarac", "slingloom", "loomlet", "bolaselle", "ogranet", "hatchit", "bastilid",
            "pursnare", "skimlet", "bellubble", "pipounce", "portiarch", "myrmidot", "petalurk"]
@@ -89,10 +91,9 @@ def main():
     missing = [f for f in FILES if not (LOCAL / f).is_file()]
     if missing:
         sys.exit("Missing local files (run scripts/silkweave/build_silkweave.py all first): %s" % missing[:5])
-    password = os.environ.get("PI_PASSWORD") or getpass.getpass("Password for %s@%s: " % (USER, HOST))
     ssh = paramiko.SSHClient()
     ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    ssh.connect(HOST, username=USER, password=password, timeout=15)
+    ssh.connect(HOST, username=USER, password=PASSWORD, timeout=15)
     print("Connected to the Pi.")
     sftp = ssh.open_sftp()
 
@@ -127,10 +128,15 @@ def main():
             print("Uploaded %d/%d %s" % (i, len(FILES), f))
     sftp.close()
 
+    if "--no-restart" in sys.argv:
+        ssh.close()
+        print("Uploaded. Not restarted.")
+        return
+
     # 4. restart and verify
     print("Restarting pokettrpg-backend ...")
     _, stdout, _ = ssh.exec_command("sudo -S -p '' systemctl restart pokettrpg-backend", get_pty=False)
-    stdout.channel.send(password + "\n")
+    stdout.channel.send(PASSWORD + "\n")
     stdout.channel.recv_exit_status()
     time.sleep(4)
     print("Service:", run(ssh, "systemctl is-active pokettrpg-backend"))
