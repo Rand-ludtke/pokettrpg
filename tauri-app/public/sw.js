@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pokettrpg-pwa-v19';
+const CACHE_NAME = 'pokettrpg-pwa-v20';
 const scope = self?.registration?.scope || '/';
 const base = scope.endsWith('/') ? scope : `${scope}/`;
 const CORE_ASSETS = [
