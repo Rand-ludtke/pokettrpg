@@ -25,6 +25,9 @@ const REPLAYS_DIR = path.join(DATA_DIR, "replays");
 const CUSTOM_DEX_FILE = path.join(DATA_DIR, "customdex.json");
 const CUSTOM_SPRITES_FILE = path.join(DATA_DIR, "customsprites.json");
 const TRAINER_SPRITES_DIR = path.join(DATA_DIR, "trainer-sprites");
+const MAP_ROOMS_FILE = process.env.MAP_ROOMS_FILE || path.join(DATA_DIR, "map-rooms.json");
+// Groups often play once a week, so an unused map stays around for a month.
+const MAP_ROOM_KEEP_MS = Number(process.env.MAP_ROOM_KEEP_MS || 30 * 24 * 60 * 60_000);
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
 if (!fs.existsSync(REPLAYS_DIR)) fs.mkdirSync(REPLAYS_DIR);
 if (!fs.existsSync(TRAINER_SPRITES_DIR)) fs.mkdirSync(TRAINER_SPRITES_DIR, { recursive: true });
@@ -70,6 +73,8 @@ export interface Room {
   roomType?: "battle" | "map";
   mapState?: MapState;
   mapOwnerId?: string;
+  /** Last time anybody used this map; unused maps are deleted after MAP_ROOM_KEEP_MS. */
+  mapUsedAt?: number;
   engine?: BattleEngine;
   battleStarted: boolean;
   startProtocolSent?: boolean;
@@ -256,6 +261,15 @@ function createRoomRecord(id: string, name: string, roomType: "battle" | "map" =
   };
 }
 
+/** Keep every token fully on the map: one past the edge is cut off and looks deleted. */
+function keepTokensOnMap(map: MapState) {
+  for (const token of map.tokens) {
+    const size = Number(token.size) || 32;
+    token.x = Math.max(0, Math.min((map.width || 960) - size, Number(token.x) || 0));
+    token.y = Math.max(0, Math.min((map.height || 640) - size, Number(token.y) || 0));
+  }
+}
+
 function ensureMapToken(room: Room, user: ClientInfo) {
   if (room.roomType !== "map" || !room.mapState) return;
   const exists = room.mapState.tokens.find(t => t.ownerId === user.id);
@@ -273,6 +287,7 @@ function ensureMapToken(room: Room, user: ClientInfo) {
     size,
     ownerId: user.id,
   });
+  keepTokensOnMap(room.mapState);
 }
 
 function challengeSummary(ch: Challenge): ChallengeSummary {
@@ -1856,8 +1871,9 @@ function dropAbandonedChallenges(userId: string) {
   }
 }
 
-/** Delete a battle room once nobody is in it and nobody may still come back. */
+/** Delete a battle room once nobody is in it and nobody may still come back. Maps stay. */
 function closeRoomIfEmpty(room: Room) {
+  if (room.roomType === "map") return;
   if (room.id === DEFAULT_LOBBY_ID || room.players.length || room.spectators.length || room.disconnectedPlayers?.size) return;
   if (!rooms.delete(room.id)) return;
   io.emit("roomRemoved", room.id);
@@ -3357,6 +3373,70 @@ void (async () => {
 const rooms = new Map<string, Room>();
 rooms.set(DEFAULT_LOBBY_ID, createRoomRecord(DEFAULT_LOBBY_ID, DEFAULT_LOBBY_NAME));
 
+// ── Battle maps are saved to disk, so a restart or update does not wipe them ──
+let mapSaveTimer: NodeJS.Timeout | undefined;
+
+function saveMapRooms() {
+  clearTimeout(mapSaveTimer);
+  mapSaveTimer = undefined;
+  const saved = Array.from(rooms.values())
+    .filter((room) => room.roomType === "map")
+    .map(({ id, name, mapOwnerId, mapUsedAt, mapState }) => ({ id, name, mapOwnerId, mapUsedAt, mapState }));
+  try {
+    // Write a copy first: losing power halfway must not damage the real file.
+    fs.writeFileSync(`${MAP_ROOMS_FILE}.tmp`, JSON.stringify({ rooms: saved }));
+    fs.renameSync(`${MAP_ROOMS_FILE}.tmp`, MAP_ROOMS_FILE);
+  } catch (err: any) {
+    console.error("[Maps] could not save:", err?.message || err);
+  }
+}
+
+/** Call after every change to a map. Saves at most once a second. */
+function mapChanged(room: Room) {
+  room.mapUsedAt = Date.now();
+  mapSaveTimer ??= setTimeout(saveMapRooms, 1000);
+}
+
+function loadMapRooms() {
+  if (!fs.existsSync(MAP_ROOMS_FILE)) return;
+  try {
+    for (const saved of JSON.parse(fs.readFileSync(MAP_ROOMS_FILE, "utf-8")).rooms) {
+      if (typeof saved?.id !== "string" || !Array.isArray(saved.mapState?.tokens)) continue;
+      const room = createRoomRecord(saved.id, String(saved.name || "Map"), "map");
+      room.mapOwnerId = saved.mapOwnerId;
+      room.mapUsedAt = Number(saved.mapUsedAt) || Date.now();
+      room.mapState = { ...createDefaultMapState(), ...saved.mapState };
+      rooms.set(room.id, room);
+    }
+  } catch (err: any) {
+    console.error("[Maps] could not read the saved maps, keeping a copy:", err?.message || err);
+    try { fs.copyFileSync(MAP_ROOMS_FILE, `${MAP_ROOMS_FILE}.damaged`); } catch {}
+  }
+}
+
+function deleteMapRoom(room: Room) {
+  rooms.delete(room.id);
+  saveMapRooms();
+  io.emit("roomRemoved", room.id);
+}
+
+function deleteUnusedMaps() {
+  for (const room of Array.from(rooms.values())) {
+    if (room.roomType !== "map" || room.players.length || room.spectators.length) continue;
+    if (Date.now() - (room.mapUsedAt ?? 0) > MAP_ROOM_KEEP_MS) deleteMapRoom(room);
+  }
+}
+
+loadMapRooms();
+deleteUnusedMaps();
+setInterval(deleteUnusedMaps, 60 * 60_000).unref();
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.once(signal, () => {
+    if (mapSaveTimer) saveMapRooms();
+    process.exit(0);
+  });
+}
+
 const FORCE_SWITCH_TIMEOUT_MS = Number(process.env.FORCE_SWITCH_TIMEOUT_MS || 45000);
 
 export function computeNeedsSwitch(state: import("../types").BattleState, engine?: SyncPSEngine): string[] {
@@ -3706,13 +3786,13 @@ io.on("connection", (socket: Socket) => {
     if (roomType === "map") {
       room.mapOwnerId = user.id;
       ensureMapToken(room, user);
+      mapChanged(room);
     }
     rooms.set(id, room);
     socket.join(id);
-    socket.emit("roomCreated", { id, name: room.name, roomType: room.roomType });
+    socket.emit("roomCreated", { id, name: room.name, roomType: room.roomType, mapOwnerId: room.mapOwnerId });
     io.emit("roomUpdate", summary(room));
     if (room.roomType === "map") {
-      socket.emit("mapState", { roomId: room.id, state: room.mapState });
       io.to(room.id).emit("mapState", { roomId: room.id, state: room.mapState });
     }
   });
@@ -3772,7 +3852,7 @@ io.on("connection", (socket: Socket) => {
     }
     if (room.roomType === "map" && room.mapState) {
       if (data.role === "player") ensureMapToken(room, user);
-      socket.emit("mapState", { roomId: room.id, state: room.mapState });
+      mapChanged(room);
       io.to(room.id).emit("mapState", { roomId: room.id, state: room.mapState });
     }
     io.emit("roomUpdate", summary(room));
@@ -3803,6 +3883,8 @@ io.on("connection", (socket: Socket) => {
       ...incoming,
       tokens: Array.isArray(incoming.tokens) ? incoming.tokens : room.mapState.tokens,
     };
+    keepTokensOnMap(room.mapState);
+    mapChanged(room);
     io.to(room.id).emit("mapState", { roomId: room.id, state: room.mapState });
   });
 
@@ -3813,11 +3895,18 @@ io.on("connection", (socket: Socket) => {
     if (!token) return;
     if (room.mapState.lockTokens && room.mapOwnerId !== user.id) return;
     if (token.ownerId && token.ownerId !== user.id && room.mapOwnerId !== user.id) return;
-    const width = room.mapState.width || 960;
-    const height = room.mapState.height || 640;
-    token.x = Math.max(0, Math.min(width, Number(data.x) || 0));
-    token.y = Math.max(0, Math.min(height, Number(data.y) || 0));
+    token.x = Number(data.x) || 0;
+    token.y = Number(data.y) || 0;
+    keepTokensOnMap(room.mapState);
+    mapChanged(room);
     io.to(room.id).emit("mapState", { roomId: room.id, state: room.mapState });
+  });
+
+  socket.on("deleteMapRoom", (data: { roomId: string }) => {
+    const room = rooms.get(data?.roomId);
+    if (!room || room.roomType !== "map") return;
+    if (room.mapOwnerId !== user.id) return sendError(socket, "Only the owner can delete this map", { roomId: room.id });
+    deleteMapRoom(room);
   });
 
   socket.on("startBattle", (data: { roomId: string; players: Player[]; seed?: number; rules?: any }) => {

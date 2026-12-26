@@ -4,6 +4,7 @@ import { BattlePokemon } from '../types';
 import { ChatMessage, ChallengeParticipant, ChallengeSummary, ClientStatus, getClient, PlayerPayload, RoomSummary } from '../net/pokettrpgClient';
 import { CustomsImportExport } from './CustomsImportExport';
 import { MapRoomPanel } from './MapRoomPanel';
+import { uploadTrainerSpriteIfNeeded } from '../net/uploadTrainerSprite';
 
 type RoomRole = 'player' | 'spectator';
 
@@ -115,29 +116,6 @@ function buildPlayerPayload(username: string, playerId: string | undefined, team
   };
 }
 
-function isDataImageUrl(value: string | null | undefined): boolean {
-  return !!value && /^data:image\//i.test(value.trim());
-}
-
-async function uploadTrainerSpriteIfNeeded(apiBase: string, trainerSprite?: string | null): Promise<string | null | undefined> {
-  if (!trainerSprite) return trainerSprite;
-  const trimmed = trainerSprite.trim();
-  if (!isDataImageUrl(trimmed)) return trimmed;
-  try {
-    const res = await fetch(`${apiBase.replace(/\/+$/, '')}/api/trainer-sprites/upload`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ dataUrl: trimmed, prefix: 'trainer' }),
-    });
-    if (!res.ok) return trimmed;
-    const payload = await res.json().catch(() => ({} as any));
-    const url = typeof payload?.url === 'string' ? payload.url.trim() : '';
-    return url || trimmed;
-  } catch {
-    return trimmed;
-  }
-}
-
 const DEFAULT_ROOM = 'global-lobby';
 
 // Unified battle mode options (replaces old separate format + player count selectors)
@@ -219,13 +197,16 @@ export function LobbyTab() {
     return generated;
   });
   const [rooms, setRooms] = useState<RoomSummary[]>(client.getRooms());
-  const [activeRoomId, setActiveRoomId] = useState<string>(DEFAULT_ROOM);
+  const [activeRoomId, setActiveRoomId] = useState<string>(client.activeMap?.roomId ?? DEFAULT_ROOM);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(client.getChat(DEFAULT_ROOM));
   const [newRoomName, setNewRoomName] = useState('');
   const [newRoomType, setNewRoomType] = useState<'battle' | 'map'>('battle');
   const [messageText, setMessageText] = useState('');
   const [lastError, setLastError] = useState<string>('');
-  const [activeRole, setActiveRole] = useState<Record<string, RoomRole>>({ [DEFAULT_ROOM]: 'player' });
+  const [activeRole, setActiveRole] = useState<Record<string, RoomRole>>({
+    [DEFAULT_ROOM]: 'player',
+    ...(client.activeMap ? { [client.activeMap.roomId]: client.activeMap.role } : {}),
+  });
   const [challengeBusy, setChallengeBusy] = useState<boolean>(false);
   const [challengesByRoom, setChallengesByRoom] = useState<Record<string, ChallengeSummary[]>>({});
   const [challengeNotice, setChallengeNotice] = useState<string>('');
@@ -319,6 +300,12 @@ export function LobbyTab() {
     const unsubRoomRemove = client.on('roomRemove', roomId => {
       setRooms(prev => prev.filter(r => r.id !== roomId));
       setActiveRoomId(prev => (prev === roomId ? DEFAULT_ROOM : prev));
+      setActiveRole(prev => {
+        if (!(roomId in prev)) return prev;
+        const next = { ...prev };
+        delete next[roomId];
+        return next;
+      });
     });
     const unsubChat = client.on('chatMessage', msg => {
       const currentRoomId = activeRoomRef.current;
@@ -574,14 +561,7 @@ export function LobbyTab() {
     if (rooms.find(r => r.id === roomId)?.battleStarted) {
       window.dispatchEvent(new CustomEvent('ttrpg:openBattle', { detail: roomId }));
     }
-    const currentRole = activeRole[roomId];
-    if (currentRole === role) {
-      setActiveRoomId(roomId);
-      return;
-    }
-    if (currentRole && currentRole !== role) {
-      client.leaveRoom(roomId);
-    }
+    // Joining again is always safe: the server swaps the role and sends the room afresh.
     client.joinRoom(roomId, role);
     setActiveRoomId(roomId);
     setActiveRole(prev => ({ ...prev, [roomId]: role }));
@@ -893,18 +873,24 @@ export function LobbyTab() {
                       <button
                         className={role === 'player' ? 'secondary' : ''}
                         onClick={() => handleJoin(room.id, 'player')}
-                        disabled={role === 'player'}
                       >
                         {role === 'player' ? 'Rejoin' : 'Join as Player'}
                       </button>
                       <button
                         className={role === 'spectator' ? 'secondary' : ''}
                         onClick={() => handleJoin(room.id, 'spectator')}
-                        disabled={role === 'spectator'}
                       >
                         Spectate
                       </button>
                       <button className="mini" onClick={() => handleLeave(room.id)} disabled={!role}>Leave</button>
+                      {room.roomType === 'map' && room.mapOwnerId === myId && (
+                        <button
+                          className="mini secondary"
+                          onClick={() => { if (confirm(`Delete the map "${room.name}" for everyone?`)) client.deleteMapRoom(room.id); }}
+                        >
+                          Delete map
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -929,7 +915,7 @@ export function LobbyTab() {
           </div>
         </aside>
 
-        <section className="panel" style={{ padding: 12, display: 'grid', gridTemplateRows: currentRoom?.roomType === 'map' ? 'auto 1fr auto auto' : 'auto 1fr auto', gap: 12, borderRadius: 10 }}>
+        <section className="panel" style={{ padding: 12, display: 'grid', gridTemplateRows: currentRoom?.roomType === 'map' ? 'auto 1fr auto auto' : 'auto 1fr auto', gap: 12, borderRadius: 10, minWidth: 0, ...(currentRoom?.roomType === 'map' ? { gridColumn: '1 / -1', order: -1 } : {}) }}>
           <header>
             <h3 style={{ margin: '0 0 6px 0' }}>{currentRoom?.name || 'Room'}</h3>
             <div className="dim" style={{ fontSize: '0.9em' }}>{currentRoom ? roomStatus(currentRoom) : 'Select a room to view details.'}</div>
@@ -946,8 +932,9 @@ export function LobbyTab() {
           </div>
 
           {currentRoom?.roomType === 'map' && (
-            <div style={{ border: '1px solid #444', borderRadius: 6, padding: 10, background: 'var(--section-bg)' }}>
+            <div style={{ border: '1px solid #444', borderRadius: 6, padding: 10, background: 'var(--section-bg)', minWidth: 0 }}>
               <MapRoomPanel
+                key={currentRoom.id}
                 roomId={currentRoom.id}
                 client={client}
                 isOwner={Boolean(currentRoom.mapOwnerId && currentRoom.mapOwnerId === client.user?.id)}

@@ -89,3 +89,6 @@ code/
 
 ## Pi password for the deploy scripts (this computer only)
 scripts/pi-password.local.txt
+
+## Battle maps saved by a locally running server
+pokemonttrpg-backend/data/map-rooms.json*
