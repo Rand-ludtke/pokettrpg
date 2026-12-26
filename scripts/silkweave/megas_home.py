@@ -1,6 +1,7 @@
 """HOME sprites for the Silkweave Mega Evolutions: 3D models built from code and rendered with Blender, in the look of the
-official HOME art. Second version: the first (PR 8) was too round and cartoony. What the official megas share, and these
-follow: one feature grown to half the silhouette, a reared or braced pose, creased armour and blades instead of balls and
+official HOME art, but rougher: Rand found smooth, evenly coloured surfaces cartoony, so chitin, metal and silk are weathered
+(Model.weather) and the legs are jointed and bristled. They must still read as spiders. What the official megas share, and
+these follow: one feature grown to half the silhouette, a reared or braced pose, creased armour and blades instead of balls and
 tubes, small hard eyes, few colours.
 
     pip install bpy pillow          (Blender as a Python module; no Blender install needed)
@@ -22,10 +23,12 @@ from PIL import Image
 SPRITES = Path(__file__).resolve().parents[2] / 'tauri-app/public/vendor/showdown/sprites'
 FOLDERS = {'front': 'home', 'front_shiny': 'home-shiny', 'back': 'home-back', 'back_shiny': 'home-back-shiny'}
 COMMON = dict(white='#FFFFFF', black='#17151C')
-GLOW = {'glow': 1.0, 'core': 1.5, 'eye': .55}          # light of its own
-SHINE = {'eye': .2, 'gem': .16, 'steel': .32, 'gold': .3, 'plate': .4}   # roughness; the rest is matte
-METAL = {'steel': .25, 'gold': .45, 'plate': .15}
-CLEAR = {'film': .2}                                   # opacity
+GLOW = {'glow': 1.0, 'core': 1.5, 'eye': .5}           # light of its own
+SHINE = {'eye': .08, 'black': .15, 'gem': .2, 'steel': .34, 'gold': .32, 'plate': .4, 'pale': .3, 'dark': .33, 'bone': .4}   # roughness; the rest is .46
+METAL = {'steel': .75, 'pale': .6, 'gold': .85, 'plate': .55}
+SMOOTH = {'eye', 'black', 'glow', 'core', 'film'}      # no surface texture
+POLISHED = {'gem', 'spark'}                              # texture without relief
+CLEAR = {'film': .12}                                   # opacity
 ROUND = [(math.cos(2 * math.pi * i / 28), math.sin(2 * math.pi * i / 28)) for i in range(28)]
 BLADE = [(1, 0), (.25, .5), (-.8, .28), (-1, 0), (-.8, -.28), (.25, -.5)]      # sharp edge towards +side
 
@@ -116,22 +119,68 @@ class Model:
             rgb = [x + (y - x) * float(w) for x, y in zip(rgb, self.linear(b))]
         mat = bpy.data.materials.new(key)
         mat.use_nodes = True
-        n = mat.node_tree.nodes['Principled BSDF']
+        tree = mat.node_tree
+        n = tree.nodes['Principled BSDF']
         n.inputs['Base Color'].default_value = (*rgb, 1)
-        n.inputs['Roughness'].default_value = SHINE.get(base, .55)
-        n.inputs['Specular IOR Level'].default_value = .5 if base in SHINE else .22
+        n.inputs['Roughness'].default_value = SHINE.get(base, .46)
+        n.inputs['Specular IOR Level'].default_value = .5
         n.inputs['Metallic'].default_value = METAL.get(base, 0)
-        n.inputs['Emission Color'].default_value = (*rgb, 1)
-        n.inputs['Emission Strength'].default_value = GLOW.get(base, .1)      # a little everywhere: HOME's shadows are never dark
+        if base in GLOW:
+            n.inputs['Emission Color'].default_value = (*rgb, 1)
+            n.inputs['Emission Strength'].default_value = GLOW[base]
         n.inputs['Alpha'].default_value = CLEAR.get(base, 1)
+        if base not in SMOOTH:
+            self.weather(tree, n, rgb, base)
         self.m[key] = mat
         return mat
+
+    def weather(self, tree, bsdf, rgb, base):
+        """What keeps a surface from looking like plastic: mottled colour, dark creases, worn edges and a pitted relief."""
+        def node(kind, **values):
+            x = tree.nodes.new(kind)
+            for k, v in values.items():
+                x.inputs[k.replace('_', ' ')].default_value = v
+            return x
+
+        def mix(mode, fac, a, b):
+            x = tree.nodes.new('ShaderNodeMixRGB')
+            x.blend_type = mode
+            for sock, v in zip(x.inputs, (fac, a, b)):
+                if hasattr(v, 'links'):
+                    tree.links.new(v, sock)
+                else:
+                    sock.default_value = v
+            return x.outputs[0]
+
+        def ramp(value, lo, hi):
+            x = node('ShaderNodeMapRange', From_Min=lo, From_Max=hi)
+            tree.links.new(value, x.inputs[0])
+            return x.outputs[0]
+        where = tree.nodes.new('ShaderNodeNewGeometry')
+        blotch, fine, pits = node('ShaderNodeTexNoise', Scale=1.6, Detail=5.0), node('ShaderNodeTexNoise', Scale=11.0, Detail=3.0), node('ShaderNodeTexVoronoi', Scale=9.0)
+        for t in (blotch, fine, pits):
+            tree.links.new(where.outputs['Position'], t.inputs['Vector'])
+        deep = tuple(v * k for v, k in zip(rgb, (.42, .34, .4))) + (1,)
+        light = tuple(min(1, v * 1.25 + .05) for v in rgb) + (1,)
+        c = mix('MIX', ramp(blotch.outputs[0], .47, .72), (*rgb, 1), deep)
+        c = mix('MIX', ramp(fine.outputs[0], .58, .8), c, deep)
+        ao = node('ShaderNodeAmbientOcclusion', Distance=1.1)
+        ao.samples = 8
+        c = mix('MIX', ramp(ao.outputs['AO'], .78, .2), c, tuple(v * .22 for v in rgb) + (1,))
+        c = mix('MIX', ramp(where.outputs['Pointiness'], .515, .6), c, light)
+        tree.links.new(c, bsdf.inputs['Base Color'])
+        if base in POLISHED:
+            return
+        metal = base in METAL
+        bump = node('ShaderNodeBump', Strength=.2 if metal else .3, Distance=.04)
+        tree.links.new((fine if metal else pits).outputs[0], bump.inputs['Height'])
+        tree.links.new(bump.outputs[0], bsdf.inputs['Normal'])
 
     def mesh(self, verts, faces, keys, crease=34, bevel=0, thick=0):
         """keys: one colour, or one per face."""
         me = bpy.data.meshes.new('m')
-        verts = [self.place @ Vector(v) for v in verts]
-        me.from_pydata([(v[0] * self.side, v[1], v[2]) for v in verts], [], faces)
+        verts = [self.place @ V(v[0] * self.side, v[1], v[2]) for v in verts]
+        me.from_pydata([tuple(v) for v in verts], [], faces)
         names = [keys] if isinstance(keys, str) else sorted(set(keys))
         for k in names:
             me.materials.append(self.mat(k))
@@ -176,7 +225,7 @@ class Model:
                 keys.append((paint(*c) if paint else None) or key)
         return self.mesh(verts, faces, keys, crease)
 
-    def loft(self, points, wide, tall, key, section=ROUND, up=(0, 0, 1), n=40, twist=0, crease=34, bevel=0):
+    def loft(self, points, wide, tall, key, section=ROUND, up=(0, 0, 1), n=40, twist=0, crease=34, bevel=0, rings=0):
         """A section swept along a curve: horns, blades, armour, limbs. key: a colour or key(t, section edge)."""
         p = spline(points, n)
         up = Vector(up)
@@ -187,7 +236,8 @@ class Model:
             d = (p[min(i + 1, n)] - p[max(i - 1, 0)]).normalized()
             a = d.cross(up).normalized()
             b = a.cross(d)
-            w, h, c, s = max(along(wide, t), .004), max(along(tall, t), .004), math.cos(twist * t), math.sin(twist * t)
+            ring = 1 + (.09 * (1 - t * rings % 1) if rings else 0)          # growth rings: each a small step
+            w, h, c, s = max(along(wide, t) * ring, .004), max(along(tall, t) * ring, .004), math.cos(twist * t), math.sin(twist * t)
             for x, y in section:
                 x, y = x * c - y * s, x * s + y * c
                 verts.append(q + a * x * w + b * y * h)
@@ -230,7 +280,7 @@ class Model:
             faces += [tuple(range(k)), tuple(range(k, 2 * k))]
         return self.mesh(verts, faces, [edge or key] * k + [key] * (len(faces) - k), 20, bevel)
 
-    def limb(self, points, wide, keys, claw=1.0, up=(0, 0, 1), spur=True, bend=.18):
+    def limb(self, points, wide, keys, claw=1.0, up=(0, 0, 1), spur=True, bend=.18, bristles=True):
         """An armoured leg: overlapping keeled plates, ending in a curved blade. One point more than widths."""
         p = [Vector(q) for q in points]
         for i in range(len(p) - 1):
@@ -238,15 +288,47 @@ class Model:
             d = (b - a).normalized()
             if i == len(p) - 2:                                         # the blade it stands on
                 mid = a.lerp(b, .45) + V(b.x - a.x, b.y - a.y, 0).normalized() * bend * (b - a).length
-                self.loft([a - d * w * .3, mid, b], [w * 1.05 * claw, w * .95 * claw, w * .55 * claw, .01], [w * .95, w * .8, w * .4, .01], keys[i], RIDGE, up=V(d.x, d.y, 0) + V(0, 0, .3))
+                self.loft([a - d * w * .3, mid, b], [w * .85 * claw, w * .78 * claw, w * .42 * claw, .01], [w * .85, w * .75, w * .36, .01], keys[i], RIDGE, up=V(d.x, d.y, 0) + V(0, 0, .3))
             else:
-                self.loft([a, a.lerp(b, .5) + V(0, 0, w * .2), b], [w * .62, w * 1.0, w * 1.12, w * .82, w * .6], [w * .62, w * 1.0, w * 1.12, w * .82, w * .6], keys[i], RIDGE, up=up)
+                self.loft([a, a.lerp(b, .5) + V(0, 0, w * .2), b], [w * .7, w * .9, w * .84, w * .72, w * .78, w * .62], [w * .72, w * 1.0, w * .94, w * .76, w * .84, w * .62], keys[i], RIDGE, up=up)
+                if bristles:
+                    side = d.cross(V(0, 0, 1)).normalized()
+                    for k in range(14):                                 # the hairs a spider feels with
+                        o = (V(0, 0, 1) * (1 if k % 3 else -1) + side * (1 if k % 2 else -1) * .8).normalized()
+                        q = a.lerp(b, .12 + .058 * k) + V(0, 0, w * .16)
+                        self.spike(q + o * w * .55, q + o * w * 1.55 + d * w * .7, w * .075, 'dark')
             if i:
-                self.ball(a, w * .82, 'joint', n=32)
+                self.ball(a, w * .74, 'joint', n=32)
                 if spur:
                     o = (d - (p[i] - p[i - 1]).normalized()) * -1
                     o = o.normalized() if o.length > .1 else V(0, 0, 1)
                     self.spike(a + o * w * .4, a + o * w * 2.3, w * .5, 'joint')
+
+    def orbs(self, at, r, rot, shape, spots, key='eye'):
+        """A spider's cluster of eyes, set in dark sockets on a head ball. spots: (degrees out, degrees up, size, slit?)."""
+        M = Matrix.Translation(at) @ Matrix.Rotation(math.radians(rot[0]), 4, 'X')
+        for out, high, size, slit in spots:
+            a, e = math.radians(out), math.radians(high)
+            u = V(math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e))
+            x, y, z = shape(*u)
+            p = M @ V(x * r[0], y * r[1], z * r[2])
+            look = (V(u.x * .7, u.y, u.z * .6)).normalized()
+            side = look.cross(V(0, 0, 1)).normalized()
+
+            def pupil(x, y, z):
+                q = V(x, y, z)
+                if q.dot(look) > .3 and abs(q.dot(side)) < .2 * (1 - abs(z)):
+                    return 'black'
+                edge = 1 - q.dot(look)                                  # the iris darkens outwards and towards the brow
+                return f'{key}|black|{min(.8, round((max(0, edge - .12) * 1.5 + max(0, z) * .6) * 10) / 10):.2f}'
+
+            def one():
+                self.ball(p - look * size * .42, size * 1.3, 'black', n=40)
+                self.ball(p, size, key if slit else 'black', paint=pupil if slit else None, n=40)
+                if slit:                                                # a heavy lid
+                    self.loft([p - V(1, 0, 0) * size * 1.25 + V(0, -size * .55, size * .12), p + V(0, -size * .8, size * .58), p + V(1, 0, 0) * size * 1.35 + V(0, -size * .1, size * 1.15)],
+                              [size * .3, size * .62, size * .3], [size * .22, size * .36, size * .22], 'dark', RIDGE, up=(0, -.5, 1), n=18)
+            self.both(one)
 
     def bolt(self, points, r, key, jag=.16, seed=1, n=9):
         """A jagged line of lightning."""
@@ -256,25 +338,6 @@ class Model:
         for a, b in zip(q, q[1:]):
             self.loft([a, b], r, r, key, GEM, up=(.2, .5, .8), n=1)
             self.ball(a, r * .8, key, n=12)
-
-
-def eyes(cx, cz, w, h, tilt, iris='eye', sclera=None):
-    """Paint for a head ball: narrow slanted eyes with a slit pupil and black lids. Sizes on the unit ball, front is -y."""
-    def paint(x, y, z):
-        if y > 0:
-            return None
-        u, v = abs(x) - cx, z - cz
-        c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
-        u, v = u * c + v * s, -u * s + v * c
-        lid = h * (1 - (u / w) ** 2)                                     # an almond, cut flat on top by the brow
-        if abs(u) < w and -lid < v < lid * .45:
-            if abs(u) < w * .1 and v > -lid * .85:
-                return 'black'
-            return iris if not sclera or abs(u) < w * .42 else sclera
-        if abs(u) < w * 1.22 and -h * 1.3 * (1 - (u / w / 1.22) ** 2) - .015 < v < h * .75 * (1 - (u / w / 1.22) ** 2) + .02:
-            return 'black'
-        return None
-    return paint
 
 
 def zigzag(x, y, z, bands, width, teeth=8, amp=.12):
@@ -288,6 +351,8 @@ def arbaloom(m):
     """The spider is the siege engine: two legs grown into a great recurve bow, silk for its string, and a bolt as long as
     the spider lying over its back, drawn and aimed."""
     def green(x, y, z):
+        if z < -.4 + .06 * math.sin(9 * y):
+            return 'spot|dark|0.4'
         if z > .1 and abs(x) < .16 + .2 * max(0, -y) and y < .75:
             return 'dark'
         for cy, cz, r in ((-.25, .3, .24), (.35, .2, .19), (.75, .15, .13)):
@@ -303,7 +368,8 @@ def arbaloom(m):
     m.grow((0, -.8, 2.3), 1.38, (0, -.25, -.05))
     m.place = m.place @ Matrix.Translation((0, -.8, 0)) @ Matrix.Rotation(math.radians(20), 4, 'Z') @ Matrix.Translation((0, .8, 0))       # turned to the viewer
     wedge = lambda x, y, z: (x * (1 - .3 * max(-y, 0) ** 2), y, z * (1 - .25 * max(-y, 0)) - .1 * max(-y, 0))
-    m.ball((0, -1.55, 2.05), (.88, .98, .7), 'leg', (6, 0, 0), eyes(.42, .1, .32, .22, 24), wedge)
+    m.ball((0, -1.55, 2.05), (.88, .98, .7), 'leg', (6, 0, 0), None, wedge)
+    m.orbs((0, -1.55, 2.05), (.88, .98, .7), (6, 0, 0), wedge, [(27, 9, .19, True), (52, 17, .13, False), (12, 25, .09, False), (70, 6, .08, False)])
     m.loft([(0, -.6, 2.72), (0, -1.4, 2.78), (0, -2.25, 2.5), (0, -2.85, 2.2)], [.62, .85, .5, .03], [.22, .24, .17, .03], 'dark', RIDGE)
     m.loft([(0, -1.0, 2.9), (0, -1.6, 3.0), (0, -2.3, 2.8)], [.22, .24, .01], [.12, .16, .01], 'gem', RIDGE)
     m.both(lambda: m.loft([(.5, -1.15, 2.6), (1.1, -1.2, 2.85), (1.6, -.7, 3.4)], [.3, .26, .01], [.24, .18, .01], fade('dark', 'gem', .5, 1), RIDGE))
@@ -319,8 +385,8 @@ def arbaloom(m):
     limb = [(.2, -.9, -.4), (1.9, -1.75, -.5), (3.6, -1.7, .35), (4.7, -.9, 1.9), (4.6, .2, 3.9)]
     nock = V(0, 3.9, .8)
     curve = spline(limb, 60)
-    m.both(lambda: m.loft(limb, [.55, .95, 1.0, .78, .44, .02], [.55, .66, .6, .46, .28, .02], fade('leg', 'dark', .45, .72), RIDGE, up=(0, -1, .55), n=60))
-    m.both(lambda: m.loft([p + V(0, -.42, .23) for p in curve[4:46:4]], [.12, .34, .3, .02], [.2, .3, .26, .02], 'ab', RIDGE, up=(0, -1, .55), n=40))      # inlay on the belly of the bow
+    m.both(lambda: m.loft(limb, [.5, .7, .62, .72, .6, .5, .34, .02], [.5, .56, .48, .54, .44, .34, .24, .02], fade('leg', 'dark', .4, .7), RIDGE, up=(0, -1, .55), n=60))
+    m.both(lambda: m.loft([p + V(0, -.32, .18) for p in curve[4:46:4]], [.1, .24, .2, .02], [.18, .24, .2, .02], 'ab', RIDGE, up=(0, -1, .55), n=40))      # inlay on the belly of the bow
     for t, size in ((.3, 1.2), (.5, 1.6), (.7, 1.35)):                    # blades along the bow's outer edge
         a, d = curve[int(t * 60)], (curve[int(t * 60) + 3] - curve[int(t * 60)]).normalized()
         o = V(.8, -.5, -.6)
@@ -328,13 +394,18 @@ def arbaloom(m):
         m.both(lambda: m.loft([a + o * .3 - d * .1, a + o * .75 * size + d * .3 * size, a + o * 1.05 * size + d * 1.25 * size], [.5, .32, .01], [.2, .16, .01], fade('dark', 'bone', .35, 1), BLADE, up=(0, 1, .4), n=20))
     for t in (.15, .6):                                                   # silk lashings
         a, b = curve[int(t * 60)], curve[int(t * 60) + 3]
-        w = .98 if t < .3 else .9
-        m.both(lambda: m.loft([a, b], w, w * .75, 'silk', RIDGE, up=(0, -1, .55), n=2))
+        w = .74 if t < .3 else .62
+        for k in range(4):                                                # wound, strand by strand
+            e, f = curve[int(t * 60) - 2 + 2 * k], curve[int(t * 60) - 1 + 2 * k]
+            m.both(lambda: m.loft([e, e.lerp(f, .5), f + (f - e) * .3], [w * .93, w, w * .93], [w * .72, w * .8, w * .72], 'silk', RIDGE, up=(0, -1, .55), n=4))
     m.both(lambda: m.tube([curve[57], nock], .1, 'glow', 2))
     m.loft([(0, 3.3, .2), (0, 1.0, .0), (0, -1.0, -.2), (0, -2.5, .1)], [.34, .5, .85, .4], [.3, .42, .6, .25], 'dark', RIDGE)
     tail, neck, point = nock, V(0, -2.6, .8), V(0, -7.0, .8)
     m.loft([tail, neck], .42, .42, lambda t, j: 'silk' if j < len(GEM) // 2 else 'glow', GEM, n=90, twist=13, crease=60)
-    m.loft([neck + V(0, .5, 0), neck, neck.lerp(point, .2), neck.lerp(point, .62), point], [.3, .6, 1.15, .7, .02], [.3, .6, 1.1, .66, .02], lambda t, j: 'gem' if j in (0, 1) else 'spot', GEM, n=36)
+    m.loft([neck + V(0, .5, 0), neck, neck.lerp(point, .2), neck.lerp(point, .62), point], [.3, .6, 1.1, .62, .02], [.3, .6, 1.05, .58, .02], lambda t, j: fade('spot', 'gem', .15, .6)(t) if t < .66 else fade('gem', 'bone', .66, .95)(t), GEM, n=60)
+    for a in range(4):                                                    # dark ribs along its edges
+        o = V(math.cos(a * math.pi / 2), 0, math.sin(a * math.pi / 2))
+        m.loft([neck + o * .55, neck.lerp(point, .24) + o * 1.08, neck.lerp(point, .62) + o * .6, neck.lerp(point, .93) + o * .1], [.09, .12, .08, .01], [.09, .12, .08, .01], 'dark', GEM, up=(.3, .2, .9), n=24)
     for a in (0, 180, 90, 270):
         c, z = math.cos(math.radians(a)), math.sin(math.radians(a))
         o = V(c, 0, z * .75)
@@ -349,7 +420,7 @@ def slingloom(m):
     """Reared up like a living slingshot: colossal forked forelegs, a ball of lightning drawn between them, and a mane of
     thunderbolts."""
     def stripes(x, y, z):
-        return 'dark' if zigzag(x, y, z, (-.42, .12, .6), .1) else None
+        return 'dark' if zigzag(x, y, z, (-.42, .12, .6), .1) else 'ab|leg|0.6' if z < -.35 else None
     m.ball((0, 1.55, 1.75), (1.3, 1.65, 1.2), 'ab', (-14, 0, 0), stripes, lambda x, y, z: (x * (1 - .25 * max(y, 0) ** 2), y, z * (1 - .2 * max(y, 0) ** 2)))
     m.spike((0, 3.0, 1.35), (0, 4.2, .95), .34, 'dark')
     # the mane: flat, forked thunderbolts, fanned out
@@ -366,8 +437,8 @@ def slingloom(m):
     # head: visor and swept ears
     m.grow((0, -.5, 3.5), 1.22)
     wedge = lambda x, y, z: (x * (1 - .34 * max(-y, 0) ** 2), y * 1.05, z * (1 - .2 * max(-y, 0)) - .12 * max(-y, 0))
-    look = eyes(.44, .14, .34, .2, 26)
-    m.ball((0, -.95, 3.75), (.86, .95, .66), 'leg', (8, 0, 0), lambda x, y, z: look(x, y, z) or ('dark' if y < .1 and abs(z - .14 - .35 * abs(x)) < .22 else None), wedge)
+    m.ball((0, -.95, 3.75), (.86, .95, .66), 'leg', (8, 0, 0), lambda x, y, z: 'dark' if y < .1 and abs(z - .14 - .35 * abs(x)) < .3 else None, wedge)
+    m.orbs((0, -.95, 3.75), (.86, .95, .66), (8, 0, 0), wedge, [(25, 8, .2, True), (50, 19, .13, False), (68, 24, .09, False), (15, -10, .08, False)])
     m.loft([(0, -.3, 4.42), (0, -1.1, 4.42), (0, -1.95, 4.0), (0, -2.3, 3.65)], [.3, .42, .26, .02], [.2, .2, .15, .02], 'spark', RIDGE)
     m.both(lambda: m.loft([(.5, -.8, 4.15), (1.0, -.4, 4.75), (1.15, .5, 5.6)], [.3, .28, .01], [.16, .12, .01], fade('dark', 'spark', .55, .95), RIDGE, up=(1, 0, 0)))
     m.both(lambda: m.loft([(.32, -1.6, 3.4), (.5, -2.05, 3.1), (.2, -2.3, 2.6)], [.2, .17, .01], [.17, .14, .01], 'dark', RIDGE, up=(1, 0, 0)))
@@ -376,12 +447,12 @@ def slingloom(m):
     m.both(lambda: m.limb([(.5, -.1, 3.05), (1.9, -.55, 2.75), (2.75, -.9, 4.0)], [.42, .5], ['leg', 'leg'], spur=False))
     arm = [(2.05, -.6, 2.7), (2.85, -.9, 3.7), (3.0, -1.0, 5.1), (2.45, -1.1, 6.6), (1.75, -1.15, 7.5)]
     m.both(lambda: m.ball((1.98, -.58, 2.75), .52, 'joint', n=40))
-    m.both(lambda: m.loft(arm, [.4, .72, .7, .5, .02], [.4, .66, .6, .4, .02], fade('leg', 'dark', .42, .62), RIDGE, up=(1, 0, .2), n=60))
+    m.both(lambda: m.loft(arm, [.42, .5, .46, .5, .46, .34, .02], [.42, .56, .5, .52, .42, .3, .02], fade('leg', 'dark', .42, .62), RIDGE, up=(1, 0, .2), n=60))
     m.both(lambda: m.loft([(3.0, -1.0, 5.0), (3.75, -.95, 5.9), (3.85, -.9, 7.1)], [.42, .36, .01], [.34, .26, .01], fade('dark', 'spark', .5, .95), RIDGE, up=(1, 0, 0)))     # the fork
-    for t in (.3, .4, .5):                                                # coils
-        q = spline(arm, 60)
-        a, b = q[int(t * 60)], q[int(t * 60) + 4]
-        m.both(lambda: m.loft([a, a.lerp(b, .5), b], [.74, .88, .74], [.68, .82, .68], 'coil', RIDGE, up=(1, 0, .2), n=8))
+    q = spline(arm, 120)
+    for k in range(9):                                                    # a wound coil
+        a, b = q[34 + 4 * k], q[37 + 4 * k]
+        m.both(lambda: m.loft([a, a.lerp(b, .5), b], [.5, .6, .5], [.54, .64, .54], 'coil', ROUND, up=(1, 0, .2), n=6))
     m.both(lambda: m.loft([(1.95, -.5, 2.6), (2.7, .1, 2.1), (3.4, .9, 2.2)], [.34, .24, .01], [.2, .15, .01], 'dark', RIDGE))
     # the shot
     orb = V(0, -1.35, 6.15)
@@ -399,70 +470,66 @@ def slingloom(m):
 
 
 def ogranet(m):
-    """An oni: brawler's forelegs, horns and tusks, its abdomen a spiked war club swung overhead, and nets for wings."""
-    m.loft([(0, 1.35, 2.1), (0, .3, 2.55), (0, -1.0, 2.5)], [.7, 1.45, 1.05], [.7, 1.15, .85], 'leg', RIDGE)
-    m.loft([(0, 1.3, 2.95), (0, .3, 3.62), (0, -.75, 3.42)], [.5, 1.05, .6], [.2, .3, .2], 'dark', RIDGE)
-    # the club
-    club = [(0, .9, 2.4), (0, 2.6, 2.65), (0, 3.6, 4.1), (0, 3.05, 5.9), (0, 1.9, 7.1)]
-    m.loft(club, [.5, .62, .8, 1.05, 1.22, 1.2, .55], [.5, .62, .8, 1.05, 1.22, 1.2, .55], lambda t, j: 'steel' if .43 < t < .47 or .63 < t < .67 or .83 < t < .87 else 'wood', [(math.cos(math.pi * i / 4), math.sin(math.pi * i / 4)) for i in range(8)], up=(1, 0, 0), n=70, bevel=.02)
-    q = spline(club, 60)
-    for row, t in enumerate((.36, .55, .75, .93)):
-        i = int(t * 60)
-        d = (q[min(i + 1, 60)] - q[i - 1]).normalized()
-        a, b = V(1, 0, 0), d.cross(V(1, 0, 0))
-        r = along([.5, .62, .8, 1.05, 1.22, 1.2, .55], t)
-        for k in range(8):
-            w = math.pi * (k + .5 * (row % 2)) / 4
-            o = a * math.cos(w) + b * math.sin(w)
-            m.spike(q[i] + o * r * .8, q[i] + o * (r + .72) + d * .12, .25, 'steel', section=GEM)
-    m.spike(q[-1] - V(0, -.2, .2), q[-1] + V(0, -1.05, .8), .45, 'steel', section=GEM)
-    # head
-    jaw = lambda x, y, z: (x * (1 + .16 * max(-z, 0)), y * (1 + .1 * max(-z, 0)), z)
-    m.ball((0, -1.75, 2.35), (1.12, .98, .92), 'leg', (4, 0, 0), eyes(.4, .2, .3, .2, 26, sclera=None), jaw)
-    m.loft([(-1.12, -1.9, 3.12), (-.5, -2.62, 2.78), (0, -2.85, 2.5), (.5, -2.62, 2.78), (1.12, -1.9, 3.12)], [.1, .25, .3, .25, .1], [.16, .24, .22, .24, .16], 'dark', RIDGE, up=(0, -.4, 1), n=40)      # brow
-    m.loft([(-1.0, -1.75, 1.62), (0, -2.75, 1.48), (1.0, -1.75, 1.62)], [.2, .34, .2], [.22, .3, .22], 'dark', RIDGE, up=(0, -1, .3), n=30)                    # jaw
-    for x in (-.36, -.12, .12, .36):
-        m.spike((x, -2.62 + .3 * abs(x), 1.62), (x, -2.82 + .3 * abs(x), 1.98), .11, 'bone')
-    m.both(lambda: m.loft([(.62, -2.35, 1.6), (1.02, -2.95, 1.75), (1.12, -3.0, 2.75)], [.26, .25, .01], [.26, .23, .01], 'bone', ROUND))                        # tusks
-    m.both(lambda: m.loft([(.55, -1.5, 3.0), (1.5, -1.5, 3.55), (2.0, -1.75, 4.6), (1.55, -2.35, 5.75)], [.46, .44, .3, .01], [.46, .42, .3, .01], lambda t, j: 'bone' if t > .62 else 'dark', ROUND, n=60))
-    m.spike((0, -2.0, 3.05), (0, -2.75, 4.1), .27, 'bone', (0, .15, .1))
-    # arms
-    m.both(lambda: m.ball((1.55, -.25, 2.95), (.85, .85, .8), 'leg', n=48))
-    m.both(lambda: [m.spike((1.7 + .3 * i, -.1 - .1 * i, 3.45 - .22 * i), (2.0 + .55 * i, .25, 4.45 - .4 * i), .27, 'dark') for i in range(2)])
-    m.both(lambda: m.loft([(1.5, -.3, 2.95), (2.5, -.6, 2.75), (3.05, -1.1, 2.2)], [.6, .62, .5], [.6, .62, .5], 'leg', RIDGE))
-    m.both(lambda: m.loft([(2.95, -.95, 2.5), (3.3, -1.5, 1.9), (3.25, -2.25, 1.0), (3.2, -2.45, .5)], [.45, .85, 1.02, .7], [.45, .85, 1.0, .7], fade('leg', 'dark', .35, .6), RIDGE, up=(1, -.3, .3)))
-    for t in (.2, .3):
-        m.both(lambda: m.loft([(3.2, -1.36 - 2 * (t - .2), 2.08 - 2.2 * (t - .2)), (3.24, -1.5 - 2 * (t - .2), 1.93 - 2.2 * (t - .2))], .95, .95, 'silk', RIDGE, up=(1, -.3, .3), n=2))
-    for x, y in ((2.65, -2.75), (3.2, -3.05), (3.75, -2.75)):
-        m.both(lambda: m.loft([(x, y + .3, .85), (x, y - .22, .6), (x, y - .4, 0)], [.28, .24, .01], [.28, .22, .01], 'bone', RIDGE, up=(0, -.6, .8)))
-    # legs that hold the nets like wings
-    A, B, C, D = V(1.2, .5, 3.35), V(5.0, 1.4, 6.3), V(5.7, 2.1, 3.5), V(3.7, 2.5, .9)
-    m.both(lambda: m.limb([(.9, .4, 3.0), (2.4, .85, 4.1), (3.9, 1.1, 4.9), tuple(B + V(.25, .05, .6))], [.34, .3, .26], ['leg', fade('leg', 'dark', .5, .9), 'dark'], bend=0))
+    """The net-casting ogre spider grown monstrous: two towering forelegs hold a great net open over its horned head, ready
+    to throw; six long legs brace it, and its studded abdomen is raised behind."""
+    def marks(x, y, z):
+        if z < -.45 + .06 * math.sin(9 * y):
+            return 'under'
+        for cy, w in ((-.55, .3), (-.12, .4), (.32, .32), (.68, .2)):                             # a row of ogre-face diamonds
+            d = abs(x) / w + abs(y - cy) / .2
+            if d < 1:
+                return 'dark' if d > .62 or abs(x) < .05 else 'mark'
+        return None
+    body, turn = V(0, 2.95, 3.0), Matrix.Rotation(math.radians(20), 4, 'X')
+    pear = lambda x, y, z: (x * (1 - .34 * max(y, 0) ** 2 - .1 * max(-y, 0) ** 2), y, z * (1 - .3 * max(y, 0) ** 2) + .1 * max(-y, 0))
+    m.ball(body, (1.45, 2.35, 1.3), 'wood', (20, 0, 0), marks, pear)
+    for y, out in ((-.45, 48), (-.1, 62), (.25, 50), (.55, 58), (-.28, 24), (.08, 22), (.42, 20)):         # studs down the back
+        k = math.sqrt(1 - y * y)
+        u = V(math.sin(math.radians(out)) * k, y, math.cos(math.radians(out)) * k)
+        p = turn @ V(*(c * g for c, g in zip(pear(*u), (1.45, 2.35, 1.3))))
+        o = (turn @ V(u.x / 1.45, u.y / 2.35 + .25, u.z / 1.3)).normalized()
+        m.both(lambda: m.loft([body + p - o * .12, body + p + o * .3, body + p + o * .85 + V(0, .3, 0)], [.24, .15, .01], [.24, .15, .01], fade('dark', 'bone', .45, 1), n=14, rings=4))
+    m.spike(body + turn @ V(0, 2.2, 0), body + turn @ V(0, 3.35, .35), .3, 'dark', (0, 0, -.1))
+    m.loft([(0, 1.35, 2.45), (0, .8, 2.35), (0, 0, 2.5), (0, -1.0, 2.35)], [.3, .7, 1.05, .8], [.3, .55, .72, .6], 'leg', RIDGE)
+    m.loft([(0, 1.1, 2.85), (0, .2, 3.2), (0, -.8, 3.0)], [.3, .62, .4], [.12, .2, .15], 'dark', RIDGE)
+    # head: two huge night eyes under a horned brow
+    skull = lambda x, y, z: (x * (1 - .12 * max(-y, 0) ** 2), y, z * (1 - .15 * max(-y, 0)))
+    at, size = (0, -1.6, 2.3), (1.02, .95, .8)
+    m.ball(at, size, 'leg', (4, 0, 0), None, skull)
+    m.orbs(at, size, (4, 0, 0), skull, [(27, 4, .33, True), (62, 12, .15, False), (72, -8, .1, False), (9, -17, .09, False)])
+    m.both(lambda: m.loft([(.02, -2.62, 2.5), (.45, -2.6, 2.86), (.98, -2.1, 3.12), (1.45, -1.3, 3.2)], [.16, .26, .24, .01], [.12, .2, .18, .01], 'dark', RIDGE, up=(0, -.6, 1), n=24))      # brow
+    m.both(lambda: m.loft([(.5, -1.55, 2.95), (1.15, -1.6, 3.4), (1.6, -1.95, 4.15), (1.35, -2.6, 4.95)], [.32, .29, .2, .01], [.32, .29, .2, .01], fade('dark', 'bone', .4, .95), ROUND, n=70, rings=11))
+    m.both(lambda: m.spike((.3, -2.0, 3.0), (.42, -2.3, 3.75), .15, 'dark', (0, .1, .05)))
+    m.both(lambda: m.loft([(.3, -2.2, 1.95), (.42, -2.6, 1.72), (.44, -2.72, 1.35)], [.28, .33, .24], [.28, .3, .24], 'leg', RIDGE, up=(1, 0, 0), n=16))        # jaws and fangs
+    m.both(lambda: m.loft([(.44, -2.7, 1.45), (.46, -2.95, 1.0), (.16, -2.85, .5)], [.2, .16, .01], [.2, .16, .01], fade('dark', 'bone', .3, .9), ROUND, up=(1, 0, 0), n=20))
+    m.both(lambda: m.limb([(.7, -1.8, 1.95), (1.2, -2.7, 2.0), (1.15, -3.2, 1.3), (.95, -3.5, .75)], [.17, .15, .14], ['leg', 'leg', 'dark']))                  # feelers
+    # the forelegs and their net
+    walk = ['leg', fade('leg', 'dark', .5, .95), 'dark']
+    fore = [(.75, -.6, 2.6), (2.7, -.5, 3.6), (4.35, -.9, 5.5), (4.1, -1.7, 8.0)]
+    m.both(lambda: m.limb(fore, [.42, .38, .34], ['leg', fade('leg', 'dark', .6, 1), 'dark'], bend=.12))
+    lo, mid, hi = V(2.35, -.45, 3.75), V(4.1, -.85, 5.4), V(4.1, -1.65, 7.7)
 
     def net(u, v):
-        p = A.lerp(B, u).lerp(A.lerp(D, u * .95), v)
-        edge = (4 * v * (1 - v)) * u                                     # bulge towards C, and belly backwards
-        p += (C - (B + D) / 2) * edge * .9 + V(0, .55, 0) * math.sin(math.pi * u) * math.sin(math.pi * v)
-        return p
-    m.both(lambda: m.surface(net, 24, 24, 'film', .01))
-    for i in range(7):
-        m.both(lambda: m.tube([net(t / 14, i / 6) for t in range(15)], .085 if i in (0, 6) else .05, 'silk', 28))
-    for i in range(1, 6):
-        def strand():
-            pts = []
-            for k in range(6):
-                for t in range(5):
-                    v = (k + t / 4) / 6
-                    pts.append(net(i / 5 - (.055 * math.sin(math.pi * t / 4) if i else 0), v))
-            m.tube(pts, .085 if i == 5 else .05, 'silk', 90)
-        m.both(strand)
-    for i in range(1, 7):                                                 # barbs weighting the hem
-        a = net(1, i / 6)
-        o = (a - net(.8, i / 6)).normalized()
-        m.both(lambda: m.spike(a - o * .1, a + o * .62, .17, 'steel', section=GEM))
-    walk = ['leg', fade('leg', 'dark', .4, .8), 'dark']
-    m.both(lambda: m.limb([(.9, .3, 2.1), (2.4, .7, 2.3), (3.0, .9, 1.2), (3.2, .8, 0)], [.44, .42, .38], walk))
-    m.both(lambda: m.limb([(.7, 1.1, 2.0), (1.7, 2.3, 2.2), (2.1, 3.0, 1.2), (2.2, 3.2, 0)], [.44, .42, .38], walk))
+        """u runs from one leg to the other, v from the lower edge to the upper."""
+        p = lo.lerp(mid, v * 2) if v < .5 else mid.lerp(hi, v * 2 - 1)
+        w = 2 * u - 1
+        deep = 1 - w * w
+        return V(p.x * w, p.y + 1.5 * deep * math.sin(math.pi * (.15 + .7 * v)), p.z - deep * (1.5 * v - .35))
+    m.surface(net, 40, 24, 'film', .01)
+    for i in range(12):
+        m.tube([net(i / 11, t / 14) for t in range(15)], .045, 'silk', 28)
+    for i in range(8):
+        pts = []
+        for k in range(11):
+            for t in range(4):
+                pts.append(net((k + t / 4) / 11, max(0, i / 7 - .035 * math.sin(math.pi * t / 4))))
+        m.tube(pts + [net(1, i / 7)], .1 if i in (0, 7) else .045, 'silk', 132)
+    for i in range(1, 11):                                                # barbs along the throwing edge
+        a = net(i / 11, 1)
+        m.spike(a, a + V(0, -.25, .55), .11, 'bone', section=GEM)
+    m.both(lambda: m.limb([(.7, -.25, 2.35), (2.4, -1.35, 3.0), (3.5, -2.2, 1.6), (3.75, -2.85, 0)], [.34, .3, .27], walk))
+    m.both(lambda: m.limb([(.8, .3, 2.35), (2.9, .9, 3.2), (4.3, 1.4, 1.7), (4.8, 1.6, 0)], [.34, .3, .27], walk))
+    m.both(lambda: m.limb([(.6, .8, 2.3), (2.3, 2.9, 3.1), (3.5, 4.3, 1.6), (3.9, 5.0, 0)], [.34, .3, .27], walk))
 
 
 def bastilid(m):
@@ -527,10 +594,10 @@ def bastilid(m):
     m.place = Matrix()
     # legs
     walk = ['dark', 'steel', fade('steel', 'pale', .1, .8)]
-    m.both(lambda: m.limb([(1.3, .1, 2.0), (3.0, -.35, 2.5), (3.8, -.6, 1.4), (4.05, -.75, 0)], [.5, .55, .52], walk))
-    m.both(lambda: m.limb([(1.3, 1.0, 2.0), (3.1, 1.5, 2.5), (3.95, 1.9, 1.4), (4.25, 2.05, 0)], [.5, .55, .52], walk))
-    m.both(lambda: m.limb([(1.0, 1.8, 2.0), (2.1, 3.2, 2.4), (2.75, 4.0, 1.3), (2.95, 4.35, 0)], [.5, .55, .52], walk))
-    m.both(lambda: m.limb([(1.0, -.7, 2.0), (2.1, -1.7, 2.4), (2.2, -2.75, 2.2)], [.5, .5], ['dark', 'dark'], spur=False, bend=0))
+    m.both(lambda: m.limb([(1.3, .1, 2.0), (3.0, -.35, 2.5), (3.8, -.6, 1.4), (4.05, -.75, 0)], [.56, .6, .56], walk, bristles=False))
+    m.both(lambda: m.limb([(1.3, 1.0, 2.0), (3.1, 1.5, 2.5), (3.95, 1.9, 1.4), (4.25, 2.05, 0)], [.56, .6, .56], walk, bristles=False))
+    m.both(lambda: m.limb([(1.0, 1.8, 2.0), (2.1, 3.2, 2.4), (2.75, 4.0, 1.3), (2.95, 4.35, 0)], [.56, .6, .56], walk, bristles=False))
+    m.both(lambda: m.limb([(1.0, -.7, 2.0), (2.1, -1.7, 2.4), (2.2, -2.75, 2.2)], [.5, .5], ['dark', 'dark'], spur=False, bend=0, bristles=False))
     # gate shields: keeled, crenellated, hung from the first pair of legs
     S = Matrix.Translation((3.0, -3.0, 2.25)) @ Matrix.Rotation(math.radians(16), 4, 'Z') @ Matrix.Rotation(math.radians(-6), 4, 'X') @ Matrix.Rotation(math.radians(10), 4, 'Y') @ Matrix.Scale(1.12, 4)
 
@@ -563,14 +630,14 @@ def bastilid(m):
 
 # look: (model, normal colours, shiny colours, front camera turn, front height, back turn, back height) - angles in degrees
 LOOKS = {
-    'arbaloom-mega': (arbaloom, dict(ab='#A9D53A', spot='#2F7A3C', leg='#F0922B', dark='#4A2F33', joint='#4A2F33', bone='#F4E6C4', eye='#FFE23A', silk='#F4F6EA', gem='#5FE06A', glow='#C8FF8A'),
-                      dict(ab='#8A4FD8', spot='#4A2390', leg='#E8402E', dark='#33222E', joint='#33222E', bone='#F4E6C4', eye='#FFE98A', silk='#FFF3CF', gem='#FFC93A', glow='#FFE27A'), -50, 10, 36, 18),
-    'slingloom-mega': (slingloom, dict(ab='#FFC81E', spark='#FFE13A', leg='#F57A24', dark='#33303C', joint='#33303C', coil='#2FB4F0', eye='#4AD8FF', glow='#7FE4FF', core='#D8F8FF', film='#5CCBFF'),
-                       dict(ab='#25DDB8', spark='#4AF0D0', leg='#2FC46A', dark='#33303C', joint='#33303C', coil='#9A5CF0', eye='#D08AFF', glow='#D9A0FF', core='#F4E4FF', film='#B070FF'), -30, 8, 32, 12),
-    'ogranet-mega': (ogranet, dict(wood='#9A5A2C', leg='#E8482E', dark='#3E3440', joint='#3E3440', bone='#FFF0CE', eye='#FFC928', silk='#F2F5F8', film='#DCE8F4', steel='#8C93A4'),
-                     dict(wood='#2C7A48', leg='#4CC44A', dark='#3A3446', joint='#3A3446', bone='#FFF0CE', eye='#C46CFF', silk='#F2F5F8', film='#DCE8F4', steel='#8C93A4'), -26, 8, 28, 12),
-    'bastilid-mega': (bastilid, dict(plate='#3E7391', steel='#93A9B8', pale='#DDEBF2', gold='#F5BE3A', dark='#3A444E', joint='#3A444E', eye='#FF5A26'),
-                      dict(plate='#6A5AA6', steel='#A9A2C4', pale='#ECE6F8', gold='#F5BE3A', dark='#3C384A', joint='#3C384A', eye='#3AC4FF'), -20, 12, 28, 18),
+    'arbaloom-mega': (arbaloom, dict(ab='#8DA83C', spot='#1F5A34', leg='#C27430', dark='#35242A', joint='#35242A', bone='#D9C8A0', eye='#FFB01A', silk='#E4E4D4', gem='#3C9A4E', glow='#C8FF8A'),
+                      dict(ab='#6C46A6', spot='#3A2070', leg='#B53A2C', dark='#2A1E2A', joint='#2A1E2A', bone='#D9C8A0', eye='#FFE07A', silk='#E8DCB8', gem='#E0A832', glow='#FFE27A'), -50, 10, 36, 18),
+    'slingloom-mega': (slingloom, dict(ab='#D9A52A', spark='#F2C62E', leg='#C2622A', dark='#28262F', joint='#28262F', coil='#2F86B8', eye='#4AD8FF', glow='#7FE4FF', core='#D8F8FF', film='#5CCBFF'),
+                       dict(ab='#2FA892', spark='#4CD8BE', leg='#2F8A52', dark='#28262F', joint='#28262F', coil='#7A50B8', eye='#D08AFF', glow='#C98AFF', core='#F4E4FF', film='#B070FF'), -30, 8, 32, 14),
+    'ogranet-mega': (ogranet, dict(wood='#7A4C2C', under='#4A2E22', mark='#A39A88', leg='#B4452E', dark='#2A2228', joint='#2A2228', bone='#D8C6A0', eye='#FF7A14', silk='#EEF1F2', film='#DCE8F4'),
+                     dict(wood='#2F6A42', under='#1E4030', mark='#A39A88', leg='#4A9A3C', dark='#28232E', joint='#28232E', bone='#D8C6A0', eye='#B45CFF', silk='#EEF1F2', film='#DCE8F4'), -32, 10, 32, 18),
+    'bastilid-mega': (bastilid, dict(plate='#3F6478', steel='#8E9CA6', pale='#CBD6DC', gold='#CF9A34', dark='#2C333A', joint='#2C333A', eye='#FF5A26'),
+                      dict(plate='#5E5090', steel='#9A94AE', pale='#D6D0E2', gold='#CF9A34', dark='#2E2A38', joint='#2E2A38', eye='#3AC4FF'), -20, 12, 28, 18),
 }
 
 
@@ -590,14 +657,14 @@ def render(look, shiny, views, out, size, samples):
     sc.view_settings.view_transform = 'Standard'
     world = sc.world = bpy.data.worlds.new('w')
     world.use_nodes = True
-    world.node_tree.nodes['Background'].inputs[0].default_value = (.9, .93, 1, 1)
-    world.node_tree.nodes['Background'].inputs[1].default_value = .5
+    world.node_tree.nodes['Background'].inputs[0].default_value = (.8, .88, 1, 1)
+    world.node_tree.nodes['Background'].inputs[1].default_value = .4
     cam = bpy.data.objects.new('c', bpy.data.cameras.new('c'))
     cam.data.type = 'ORTHO'
     sc.collection.objects.link(cam)
     sc.camera = cam
     lamps = []
-    for power, soft, way in ((2.5, .25, (-.5, -.55, .85)), (.5, .8, (.9, -.5, .1)), (.9, .4, (.3, .9, .5))):   # key, fill, rim: camera space
+    for power, soft, way in ((4.4, .1, (-.55, -.5, .85)), (.6, .8, (.9, -.5, .1)), (2.6, .3, (.5, .9, .5))):   # key, fill, rim: camera space
         o = bpy.data.objects.new('l', bpy.data.lights.new('l', 'SUN'))
         o.data.energy, o.data.angle = power, soft
         sc.collection.objects.link(o)
