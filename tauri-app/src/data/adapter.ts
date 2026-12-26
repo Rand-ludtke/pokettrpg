@@ -1769,6 +1769,7 @@ const HOME_ART_SPECIES = new Set([
   'silkbit', 'tensilk', 'arbaloom', 'triarac', 'slingloom', 'loomlet', 'bolaselle', 'ogranet', 'hatchit', 'bastilid',
   'pursnare', 'skimlet', 'bellubble', 'pipounce', 'portiarch', 'myrmidot', 'petalurk',
   'petalurkbuttercup', 'petalurkcherry', 'petalurkautumn',
+  'arbaloommega', 'slingloommega', 'ogranetmega', 'bastilidmega',
 ]);
 function usesHomeArt(speciesId: string): boolean {
   return HOME_ART_SPECIES.has(normalizeName(speciesId));

@@ -64,7 +64,8 @@ class Data(unittest.TestCase):
         self.assertEqual(len(D.SPECIES), 17)
         nums = [s['num'] for s in D.SPECIES]
         self.assertEqual(nums, list(range(3101, 3118)))
-        others = {v.get('num') for k, v in self.dex.items() if isinstance(v, dict) and k not in D.BY_ID}
+        others = {v.get('num') for k, v in self.dex.items() if isinstance(v, dict) and k not in D.BY_ID
+                  and k not in {m['id'] for m in D.MEGAS}}
         self.assertFalse(set(nums) & others)
 
     def test_stat_totals_match_the_bible(self):
@@ -176,13 +177,36 @@ class Data(unittest.TestCase):
         self.assertEqual(self.moves['petalpincer']['secondary'], {'chance': 30, 'boosts': {'atk': -1}})
 
     def test_abilities_for_display(self):
-        self.assertEqual(len(D.ABILITIES), 14)
+        self.assertEqual(len(D.ABILITIES), 18)
         for a in D.ABILITIES:
             with self.subTest(a['name']):
                 self.assertEqual(self.abil[a['id']]['name'], a['name'])
                 self.assertEqual(js_entry(self.ajs, a['id'])['name'], a['name'])
-        used = {a for s in D.SPECIES for a in s['abilities']}
+        used = {a for s in D.SPECIES for a in s['abilities']} | {m['ability'] for m in D.MEGAS}
         self.assertTrue(D.ABILITY_NAMES <= used)
+
+    def test_mega_evolutions(self):
+        items, ixtra = B.read_json(B.VENDOR / 'items.json'), B.read_json(B.OVERRIDES / 'items.extra-pokemon.json')
+        ijs = js_object(B.VENDOR / 'items.js', 'BattleItems')
+        index = B.read_json(B.SPRITES / 'index.json')['folders']
+        for m in D.MEGAS:
+            with self.subTest(m['name']):
+                base, form = self.dex[m['base']], self.dex[m['id']]
+                self.assertEqual(sum(m['stats']), sum(base['baseStats'].values()) + 100)
+                self.assertEqual(m['stats'][0], base['baseStats']['hp'])
+                self.assertEqual(base['otherFormes'], [m['name']])
+                self.assertEqual((form['baseSpecies'], form['forme'], form['isMega'], form['requiredItem'], form['num']),
+                                 (base['name'], 'Mega', True, m['stone'], base['num']))
+                self.assertEqual(self.pextra[m['id']], form)
+                self.assertEqual(self.cd['species'][m['id']]['baseStats'], form['baseStats'])
+                stone = items[D.toid(m['stone'])]
+                self.assertEqual((stone['megaStone'], stone['megaEvolves']), (m['name'], base['name']))
+                self.assertEqual(ixtra[D.toid(m['stone'])], stone)
+                self.assertEqual(js_entry(ijs, D.toid(m['stone'])), stone)
+                for folder in ('home', 'home-shiny', 'home-back', 'home-back-shiny'):
+                    look = m['base'] + '-mega'
+                    self.assertEqual(img(B.SPRITES / folder / (look + '.png')).size, (192, 192))
+                    self.assertIn(look, index[folder])
 
     def test_rebuild_is_idempotent(self):
         before = {p: p.read_bytes() for p in (B.VENDOR / 'pokedex.js', B.VENDOR / 'moves.json', B.CUSTOMDEX,

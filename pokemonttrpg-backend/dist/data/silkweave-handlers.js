@@ -15,7 +15,7 @@
  *                  Data-only moves (Tension Thread, Trifold Shot, Slingspark,
  *                  Ripple Strike, Cover Break, Petal Pincer) need no patch.
  *   abilityPatches full ability entries (text + handlers) merged into
- *                  customAbilityPatches; nums -22101..-22114.
+ *                  customAbilityPatches; nums -22101..-22118.
  *   conditions     volatiles the handlers use, registered into
  *                  Dex.data.Conditions (PS rejects unknown volatile ids). A
  *                  condition's runtime id is toID(name), so names match keys.
@@ -281,6 +281,66 @@ const abilityPatches = Object.fromEntries([
     ability('blossomambush', 'Blossom Ambush',
         'First hit on a target that has not moved: 1.3x.',
         "Once per entry, this Pokemon's first damaging move against a target that has not yet acted this turn has 1.3x power. (The bible's twin of Thread Ambush.)", ambushHandlers),
+
+    // ── Mega Evolutions ──
+    ability('siegeengine', 'Siege Engine',
+        "Hit by a foe's attack: next attack 1.5x.",
+        "When a foe's attack damages this Pokemon, its ballista winds up and its next damaging move is 50% stronger. Cannot stack; lost on switching out.", {
+            onDamagingHit(damage, target, source, move) {
+                if (!source || source === target || source.isAlly(target) || !target.hp) return;
+                if (target.addVolatile('siegecharge')) this.add('-activate', target, 'ability: Siege Engine');
+            },
+            onBasePowerPriority: 21,
+            onBasePower(basePower, pokemon, target, move) {
+                if (move.category === 'Status' || !pokemon.volatiles['siegecharge']) return;
+                this.debug('Siege Engine boost');
+                return this.chainModify(1.5);
+            },
+            onAfterMove(pokemon, target, move) {
+                // Spent by the next damaging move, hit or miss (like Preload).
+                if (move.category !== 'Status') pokemon.removeVolatile('siegecharge');
+            },
+        }),
+    ability('overdraw', 'Overdraw',
+        'Damaging moves 1.3x vs a slower target.',
+        "This Pokemon's damaging moves have 1.3x power against a target with a lower current Speed. Ignores priority and Trick Room ordering.", {
+            onBasePowerPriority: 21,
+            onBasePower(basePower, attacker, defender, move) {
+                if (move.category === 'Status' || !defender || defender === attacker) return;
+                if (defender.getStat('spe') < attacker.getStat('spe')) {
+                    this.debug('Overdraw boost');
+                    return this.chainModify(X1_3);
+                }
+            },
+        }),
+    ability('dragnet', 'Dragnet',
+        'Attacks trap the target; 1.2x vs a trapped target.',
+        "A target damaged by this Pokemon's attacks cannot switch out while this Pokemon stays in (Ghost types and Shed Shell escape). Its damaging moves have 1.2x power against a trapped target.", {
+            onSourceDamagingHit(damage, target, source, move) {
+                if (target === source || target.isAlly(source) || !target.hp || !source.isActive) return;
+                target.addVolatile('trapped', source, move, 'trapper');
+            },
+            onBasePowerPriority: 21,
+            onBasePower(basePower, attacker, defender, move) {
+                if (move.category === 'Status' || !defender || !defender.volatiles['trapped']) return;
+                this.debug('Dragnet boost');
+                return this.chainModify(X1_2);
+            },
+        }),
+    ability('portcullis', 'Portcullis',
+        'Contact hits taken: 0.75x and the attacker loses 1 Speed.',
+        'Contact moves deal 25% less damage to this Pokemon, and a Pokemon that hits it with one has its Speed lowered by 1 stage.', {
+            onSourceModifyDamage(damage, source, target, move) {
+                if (source === target || !this.checkMoveMakesContact(move, source, target)) return;
+                this.debug('Portcullis weaken');
+                return this.chainModify(0.75);
+            },
+            onDamagingHit(damage, target, source, move) {
+                if (!source || source === target || !this.checkMoveMakesContact(move, source, target, true)) return;
+                this.add('-ability', target, 'Portcullis');
+                this.boost({ spe: -1 }, source, target, null, true);
+            },
+        }, { breakable: 1 }),
 ]);
 
 // ── Moves ───────────────────────────────────────────────────────────────────
@@ -384,6 +444,7 @@ const movePatches = {
 const conditions = {
     silkweaveentry: { name: 'Silkweave Entry', noCopy: true },
     preloadcharge: { name: 'Preload Charge', noCopy: true },
+    siegecharge: { name: 'Siege Charge', noCopy: true },
 };
 
 // ── Official-data patches ───────────────────────────────────────────────────
@@ -439,4 +500,14 @@ function patchDex(Dex) {
     if (Dex.species && Dex.species.speciesCache) Dex.species.speciesCache = new Map();
 }
 
-module.exports = { movePatches, abilityPatches, conditions, patchDex };
+// The family's Mega Stones cannot be knocked off, stolen or swapped away from the
+// Pokemon that uses them, like the official ones. Run after the items are loaded.
+function patchItems(Dex) {
+    for (const id of ['arbaloomite', 'slingloomite', 'ogranetite', 'bastilidite']) {
+        const item = Dex.data.Items[id];
+        if (!item) continue;
+        item.onTakeItem = (held, source) => held.megaEvolves !== source.baseSpecies.baseSpecies;
+    }
+}
+
+module.exports = { movePatches, abilityPatches, conditions, patchDex, patchItems };

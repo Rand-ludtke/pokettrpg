@@ -880,6 +880,81 @@ scenario('False Colony', () => {
     check('multi-hit: only the first strike is reduced', hits.length >= 2 && scaled(hits[0], 0.75) && hits.slice(1).every((h) => scaled(h, 1)), hits.map((h) => [h.input, h.out]));
 });
 
+// ── Mega Evolutions ─────────────────────────────────────────────────────────
+const MEGAS = [['Arbaloom', 'Arbaloomite', 'Siege Engine', 'Ballista Snare'], ['Slingloom', 'Slingloomite', 'Overdraw', 'Slingspark'],
+    ['Ogranet', 'Ogranetite', 'Dragnet', 'Nightcast'], ['Bastilid', 'Bastilidite', 'Portcullis', 'Iron Head']];
+function megaTurn(ctx, p1Move, p2Spec) {
+    const from = ctx.battle.log.length;
+    ctx.engine.processTurn([{ ...toAction(ctx, 'p1', p1Move), mega: true }, toAction(ctx, 'p2', p2Spec)]);
+    return ctx.battle.log.slice(from);
+}
+const megaStart = (i, moves, foe) => start([mon(MEGAS[i][0], { item: MEGAS[i][1], moves, level: 100 }), mon('Silkbit')], [foe, mon('Blissey', { level: 100 })]);
+const wall = (moves, opts = {}) => mon('Snorlax', { moves, level: 100, ...opts });
+
+scenario('Mega Evolution', () => {
+    MEGAS.forEach(([name, stone, ability, move], i) => {
+        const ctx = megaStart(i, [move, 'Splash'], wall(['Splash', 'Knock Off']));
+        const lines = megaTurn(ctx, 'Splash', 'Splash');
+        const me = active(ctx, 'p1');
+        const want = { ...Dex.species.get(name + '-Mega').baseStats };
+        check(`${name} Mega Evolves with ${stone}`, me.species.name === `${name}-Mega` && has(lines, '|-mega|'), lines);
+        check(`${name}-Mega has ${ability} and its own stats`, me.ability === toID(ability) && want.atk + want.spa + want.def > 250
+            && me.species.baseStats.def === want.def && me.maxhp === me.baseMaxhp, [me.ability, me.species.baseStats]);
+        turn(ctx, 'Splash', 'Knock Off');
+        check(`${stone} cannot be knocked off`, me.item === toID(stone));
+        turn(ctx, { switchTo: 'Silkbit' }, 'Splash');
+        check(`${name} stays Mega after switching out`, ctx.battle.p1.pokemon.some((p) => p.species.name === `${name}-Mega`));
+    });
+    const ctx = start([mon('Arbaloom', { moves: ['Splash'] })], [mon('Snorlax')]);
+    check('no stone, no Mega Evolution', !active(ctx, 'p1').canMegaEvo);
+});
+
+scenario('Siege Engine', () => {
+    const ctx = megaStart(0, ['Crunch', 'Ballista Snare', 'Splash'], mon('Steelix', { level: 100, moves: ['Tackle', 'Splash'] }));
+    megaTurn(ctx, 'Splash', 'Splash');
+    turn(ctx, 'Crunch', 'Splash');
+    check('not hit yet: x1', scaled(bpOf(ctx, 'crunch')[0], 1));
+    turn(ctx, 'Splash', 'Tackle');
+    turn(ctx, 'Crunch', 'Splash');
+    check('after a hit: x1.5', scaled(last(bpOf(ctx, 'crunch')), 1.5));
+    turn(ctx, 'Crunch', 'Splash');
+    check('spent after one attack', scaled(last(bpOf(ctx, 'crunch')), 1));
+    turn(ctx, 'Ballista Snare', 'Tackle');
+    check('Ballista Snare answers the hit at x1.5', scaled(last(bpOf(ctx, 'ballistasnare')), 1.5));
+});
+
+scenario('Overdraw', () => {
+    const ctx = megaStart(1, ['Slingspark', 'Splash'], wall(['Splash']));
+    megaTurn(ctx, 'Slingspark', 'Splash');
+    check('slower target: x1.3', scaled(bpOf(ctx, 'slingspark')[0], 1.3));
+    const fast = megaStart(1, ['Slingspark', 'Splash'], mon('Electrode', { level: 100, moves: ['Agility', 'Splash'] }));
+    megaTurn(fast, 'Splash', 'Agility');
+    turn(fast, 'Slingspark', 'Splash');
+    check('faster target: x1', scaled(last(bpOf(fast, 'slingspark')), 1));
+});
+
+scenario('Dragnet', () => {
+    let ctx = megaStart(2, ['Nightcast', 'Splash'], wall(['Splash']));
+    megaTurn(ctx, 'Nightcast', 'Splash');
+    check('first hit x1 and it traps', scaled(bpOf(ctx, 'nightcast')[0], 1) && !!active(ctx, 'p2').volatiles.trapped && active(ctx, 'p2').trapped);
+    turn(ctx, 'Nightcast', 'Splash');
+    check('trapped target: x1.2', scaled(last(bpOf(ctx, 'nightcast')), 1.2));
+    turn(ctx, { switchTo: 'Silkbit' }, 'Splash');
+    check('released when Ogranet leaves', !active(ctx, 'p2').volatiles.trapped);
+    ctx = megaStart(2, ['Nightcast', 'Splash'], mon('Dusknoir', { level: 100, moves: ['Splash'] }));
+    megaTurn(ctx, 'Nightcast', 'Splash');
+    check('Ghost types are not trapped', !active(ctx, 'p2').trapped);
+});
+
+scenario('Portcullis', () => {
+    const ctx = megaStart(3, ['Splash'], wall(['Tackle', 'Earthquake', 'Splash']));
+    megaTurn(ctx, 'Splash', 'Splash');
+    turn(ctx, 'Splash', 'Tackle');
+    check('contact hit: x0.75, attacker loses 1 Speed', scaled(dmgOf(ctx, 'tackle')[0], 0.75) && active(ctx, 'p2').boosts.spe === -1);
+    turn(ctx, 'Splash', 'Earthquake');
+    check('no contact: x1, no Speed drop', scaled(dmgOf(ctx, 'earthquake')[0], 1) && active(ctx, 'p2').boosts.spe === -1);
+});
+
 // ════════════════════════════════════════════════════════════════════════════
 realLog(`\nTOTAL: ${passed} passed, ${failed} failed, ${passed + failed} checks`);
 if (failed) {

@@ -1048,6 +1048,9 @@ const warnedUnknownMoves = new Set();
         }
     }
 
+    // Silkweave Mega Stones stay with their Pokemon.
+    silkweave.patchItems(Dex);
+
     // SS2 retyped variants (<move>ss2) are built by filterVanillaCollisions()
     // above directly from the pristine base entries. The legacy variant loop
     // was removed: it re-spread raw PBS defaults (target/priority/flags) over
